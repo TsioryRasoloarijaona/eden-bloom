@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const ORIGINE_LOCALE = 'http://localhost:5180';
+const ADRESSE_ATTENDUE = 'attendu : postgresql://…@hôte:port/base';
 const PORT_ATTENDU = 'attendu : un port entre 1 et 65535';
 
 function estOrigineWeb(valeur: string): boolean {
@@ -11,16 +12,21 @@ function estOrigineWeb(valeur: string): boolean {
   );
 }
 
+function estAdressePostgres(valeur: string): boolean {
+  if (!/^postgres(ql)?:/.test(valeur) || !URL.canParse(valeur)) return false;
+  const { hostname, pathname } = new URL(valeur);
+  return hostname !== '' && pathname.length > 1;
+}
+
 const schema = z
   .object({
     APP_ENV: z.enum(
       ['developpement', 'test', 'recette', 'production'],
       'attendu : developpement, test, recette ou production',
     ),
-    DATABASE_URL: z.url({
-      protocol: /^postgres(ql)?$/,
-      error: 'attendu : une adresse postgresql://',
-    }),
+    DATABASE_URL: z
+      .string(ADRESSE_ATTENDUE)
+      .refine(estAdressePostgres, ADRESSE_ATTENDUE),
     PORT: z.coerce
       .number(PORT_ATTENDU)
       .int(PORT_ATTENDU)
