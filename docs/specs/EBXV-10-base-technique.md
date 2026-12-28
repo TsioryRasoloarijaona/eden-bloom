@@ -21,7 +21,8 @@ envoi de code.
 | R7 | L'API publie son contrat OpenAPI ; le client du web en est généré. La CI échoue si le client n'est pas à jour. | STACK, lien écrans ↔ API |
 
 ## Routes et tables
-- `GET /health` → `{ "statut": "ok", "base": "ok" }`, ou 503 avec `"base": "indisponible"`. Publique.
+- `GET /health` → `{ "statut": "ok", "base": "ok" }`, ou 503 avec `{ "statut": "indisponible", "base": "indisponible" }`,
+  en moins de 10 secondes même si la base ne répond pas. Publique.
 - Aucune table : les premières arrivent avec L1-02. La route d'exemple « Hello World! » disparaît.
 
 ## Écran
@@ -36,7 +37,7 @@ indisponible » avec un bouton pour réessayer. L1-09 la remplacera.
 ## Noms fixés (partagés par les tests et le code)
 | Quoi | Où |
 |---|---|
-| Lecture de la configuration (R1, R2) | `apps/api/src/config.ts` : `lireConfig(env)` rend `{ appEnv, databaseUrl, port }` ou lève une erreur |
+| Lecture de la configuration (R1, R2) | `apps/api/src/config.ts` : `lireConfig(env)` rend `{ appEnv, databaseUrl, port, webOrigin }` ou lève une erreur |
 | Protection des tests (R3) | `apps/api/test/base-de-test.ts` : `urlBaseDeTest(databaseUrl)` rend l'adresse, ou lève une erreur sans l'afficher |
 | Réglages communs de l'application | `apps/api/src/configurer-app.ts` : `configurerApp(app)`, appelé par `main.ts` et par les tests |
 | Contrat (R7) | servi sur `/openapi.json`, écrit dans `packages/client/openapi.json` |
@@ -57,3 +58,4 @@ web).
 1. Le ticket demande des environnements de recette et de production séparés. Le ferme-t-on sans le déploiement, qui aurait alors son
    propre ticket ? **Oui.**
 2. Qui fusionne les PR ? **L'utilisateur**, une fois la CI verte.
+3. L'API contrôle-t-elle que le nom de la base correspond à `APP_ENV` ? **Non** : seule la protection des tests (R3) regarde ce nom.
