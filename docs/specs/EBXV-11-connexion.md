@@ -39,7 +39,7 @@ UUID, dates et auteur sur les trois premières (ARC-02).
 | `GET /societes` ; `GET`, `POST /utilisateurs` ; `GET`, `PATCH /utilisateurs/:id` | administrateur |
 | `POST /utilisateurs/:id/lien`, `/utilisateurs/:id/reinitialiser-code` | administrateur |
 
-Commande `pnpm admin:creer` pour le premier administrateur : elle affiche son lien d'activation.
+`pnpm admin:creer <e-mail> <nom>` crée le premier administrateur et affiche son lien.
 
 ## Écrans (ordinateur et téléphone)
 Connexion ; code à 6 chiffres ; activation du compte ; configuration du code (QR et codes de secours) ; choix de la société ;
@@ -48,7 +48,7 @@ accueil provisoire ; liste et fiche des utilisateurs.
 ## Technique
 - Paquet officiel `@nestjs/authentication` : cookie inaccessible au JavaScript, session en base (donc révocable), code TOTP.
 - `@nestjs/throttler` pour R9 ; `qrcode` et `react-router` pour le web.
-- Nouveau secret `CLE_CHIFFREMENT` dans `.env`, contrôlé au démarrage. Le perdre oblige à reconfigurer tous les codes.
+- Nouveau secret `CLE_CHIFFREMENT` dans `.env`, contrôlé au démarrage.
 - Web et API devront être sur le même domaine en production (`erp.…` et `api.…`), sinon le cookie est bloqué.
 
 ## Exclu
@@ -79,6 +79,6 @@ accueil provisoire ; liste et fiche des utilisateurs.
 | `POST /utilisateurs/:id/reinitialiser-code` | 204 |
 
 - Saisie invalide : 400. Identifiant inconnu : 404. À l'étape `configurer-code`, seuls `/moi`, `/moi/code…` et `/deconnexion` répondent ; le reste, 403.
-- Lien : `<WEB_ORIGIN>/activation#jeton=…` (après `#`, il n'arrive dans aucun journal).
+- Lien : `<WEB_ORIGIN>/activation#jeton=…` (`#` : absent des journaux).
 - `CLE_CHIFFREMENT` : 32 octets en base64, lue par `lireConfig` sous le nom `cleChiffrement`.
 - Pages : `/connexion`, `/activation`, `/code`, `/societe`, `/`, `/utilisateurs`, `/utilisateurs/:id`.
