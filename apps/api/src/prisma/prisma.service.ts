@@ -24,6 +24,8 @@ function couperSiMuette(client: object) {
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
     super({
+      // Une erreur Prisma ne doit pas recopier les valeurs reçues dans un journal.
+      errorFormat: 'minimal',
       adapter: new PrismaPg({
         connectionString: lireConfig(process.env).databaseUrl,
         // Sans délai, pg attendrait sans fin un serveur muet.

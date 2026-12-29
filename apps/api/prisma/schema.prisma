@@ -8,3 +8,153 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum CodeSociete {
+  EB
+  VX
+
+  @@map("code_societe")
+}
+
+/// Second facteur d'une session, tel que le nomme @nestjs/authentication.
+enum EtatMfa {
+  pending
+  verified
+
+  @@map("etat_mfa")
+}
+
+/// Les deux lignes sont insérées par la migration (R1).
+model Societe {
+  id            String         @id @default(uuid()) @db.Uuid
+  code          CodeSociete    @unique
+  nom           String
+  pays          String
+  fuseauHoraire String         @map("fuseau_horaire")
+  creeLe        DateTime       @default(now()) @map("cree_le") @db.Timestamptz(3)
+  modifieLe     DateTime       @updatedAt @map("modifie_le") @db.Timestamptz(3)
+  creePar       Utilisateur?   @relation("SocieteCreePar", fields: [creeParId], references: [id], onDelete: Restrict)
+  creeParId     String?        @map("cree_par_id") @db.Uuid
+  modifiePar    Utilisateur?   @relation("SocieteModifieePar", fields: [modifieParId], references: [id], onDelete: Restrict)
+  modifieParId  String?        @map("modifie_par_id") @db.Uuid
+  appartenances Appartenance[]
+  sessions      Session[]
+
+  @@map("societe")
+}
+
+model Utilisateur {
+  id              String       @id @default(uuid()) @db.Uuid
+  /// Toujours en minuscules : contrôle « utilisateur_email_minuscules » en base.
+  email           String       @unique
+  nom             String
+  /// Absent tant que le compte n'a jamais été activé.
+  motDePasseHache String?      @map("mot_de_passe_hache")
+  actif           Boolean      @default(true)
+  administrateur  Boolean      @default(false)
+  /// Vrai pour tout administrateur : contrôle « utilisateur_administrateur_sensible » en base.
+  sensible        Boolean      @default(false)
+  version         Int          @default(1)
+  /// Augmente quand toutes les sessions doivent se fermer : une session d'une
+  /// autre génération ne vaut rien, même ouverte au même instant.
+  generation      Int          @default(1)
+  creeLe          DateTime     @default(now()) @map("cree_le") @db.Timestamptz(3)
+  modifieLe       DateTime     @updatedAt @map("modifie_le") @db.Timestamptz(3)
+  creePar         Utilisateur? @relation("UtilisateurCreePar", fields: [creeParId], references: [id], onDelete: Restrict)
+  creeParId       String?      @map("cree_par_id") @db.Uuid
+  modifiePar      Utilisateur? @relation("UtilisateurModifiePar", fields: [modifieParId], references: [id], onDelete: Restrict)
+  modifieParId    String?      @map("modifie_par_id") @db.Uuid
+
+  appartenances  Appartenance[]  @relation("Appartenances")
+  sessions       Session[]
+  lienActivation LienActivation?
+  codeTelephone  CodeTelephone?
+  codesSecours   CodeSecours[]
+
+  utilisateursCrees      Utilisateur[]  @relation("UtilisateurCreePar")
+  utilisateursModifies   Utilisateur[]  @relation("UtilisateurModifiePar")
+  societesCreees         Societe[]      @relation("SocieteCreePar")
+  societesModifiees      Societe[]      @relation("SocieteModifieePar")
+  appartenancesCreees    Appartenance[] @relation("AppartenanceCreePar")
+  appartenancesModifiees Appartenance[] @relation("AppartenanceModifieePar")
+
+  @@map("utilisateur")
+}
+
+model Appartenance {
+  id            String       @id @default(uuid()) @db.Uuid
+  utilisateur   Utilisateur  @relation("Appartenances", fields: [utilisateurId], references: [id], onDelete: Restrict)
+  utilisateurId String       @map("utilisateur_id") @db.Uuid
+  societe       Societe      @relation(fields: [societeId], references: [id], onDelete: Restrict)
+  societeId     String       @map("societe_id") @db.Uuid
+  creeLe        DateTime     @default(now()) @map("cree_le") @db.Timestamptz(3)
+  modifieLe     DateTime     @updatedAt @map("modifie_le") @db.Timestamptz(3)
+  creePar       Utilisateur? @relation("AppartenanceCreePar", fields: [creeParId], references: [id], onDelete: Restrict)
+  creeParId     String?      @map("cree_par_id") @db.Uuid
+  modifiePar    Utilisateur? @relation("AppartenanceModifieePar", fields: [modifieParId], references: [id], onDelete: Restrict)
+  modifieParId  String?      @map("modifie_par_id") @db.Uuid
+
+  @@unique([utilisateurId, societeId])
+  @@map("appartenance")
+}
+
+model Session {
+  /// Empreinte SHA-256 du jeton du cookie, jamais le jeton.
+  id                 String      @id
+  utilisateur        Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  utilisateurId      String      @map("utilisateur_id") @db.Uuid
+  creeeLe            DateTime    @map("creee_le") @db.Timestamptz(3)
+  expireLe           DateTime    @map("expire_le") @db.Timestamptz(3)
+  derniereActiviteLe DateTime    @map("derniere_activite_le") @db.Timestamptz(3)
+  mfa                EtatMfa?
+  generation         Int
+  societe            Societe?    @relation(fields: [societeId], references: [id], onDelete: Restrict)
+  societeId          String?     @map("societe_id") @db.Uuid
+
+  @@index([utilisateurId])
+  @@index([expireLe])
+  @@map("session")
+}
+
+/// Un seul lien par personne : un nouveau remplace le précédent (R5).
+model LienActivation {
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  utilisateurId String      @id @map("utilisateur_id") @db.Uuid
+  empreinte     String      @unique
+  expireLe      DateTime    @map("expire_le") @db.Timestamptz(3)
+
+  @@map("lien_activation")
+}
+
+model CodeTelephone {
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  utilisateurId String      @id @map("utilisateur_id") @db.Uuid
+  /// Chiffré avec CLE_CHIFFREMENT.
+  secret        String
+  confirme      Boolean
+  /// Dernier pas de 30 s accepté : un code ne sert qu'une fois (R8).
+  dernierPas    Int?        @map("dernier_pas")
+
+  @@map("code_telephone")
+}
+
+model CodeSecours {
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  utilisateurId String      @map("utilisateur_id") @db.Uuid
+  empreinte     String
+
+  @@id([utilisateurId, empreinte])
+  @@map("code_secours")
+}
+
+/// Échecs récents de connexion et de code (R9). La clé est l'empreinte de
+/// l'e-mail et de l'adresse réseau, ou l'identifiant de l'utilisateur.
+model Echec {
+  id  BigInt   @id @default(autoincrement())
+  cle String
+  le  DateTime @db.Timestamptz(3)
+
+  @@index([cle, le])
+  @@index([le])
+  @@map("echec")
+}

@@ -9,6 +9,7 @@
     "lint": "pnpm -r lint",
     "types": "pnpm -r types",
     "test": "pnpm -r test",
+    "admin:creer": "pnpm --filter api admin:creer",
     "client:generer": "node packages/client/generer.mjs",
     "client:verifier": "node packages/client/generer.mjs --verifier"
   }

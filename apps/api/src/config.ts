@@ -3,6 +3,7 @@ import { z } from 'zod';
 const ORIGINE_LOCALE = 'http://localhost:5180';
 const ADRESSE_ATTENDUE = 'attendu : postgresql://…@hôte:port/base';
 const PORT_ATTENDU = 'attendu : un port entre 1 et 65535';
+const CLE_ATTENDUE = 'attendu : 32 octets en base64';
 
 function estOrigineWeb(valeur: string): boolean {
   return (
@@ -16,6 +17,12 @@ function estAdressePostgres(valeur: string): boolean {
   if (!/^postgres(ql)?:/.test(valeur) || !URL.canParse(valeur)) return false;
   const { hostname, pathname } = new URL(valeur);
   return hostname !== '' && pathname.length > 1;
+}
+
+/** Buffer.from ignore ce qui n'est pas du base64 : on compare l'aller-retour. */
+function estCleDe32Octets(valeur: string): boolean {
+  const octets = Buffer.from(valeur, 'base64');
+  return octets.length === 32 && octets.toString('base64') === valeur;
 }
 
 const schema = z
@@ -39,6 +46,9 @@ const schema = z
         'attendu : une origine comme https://erp.exemple.com, sans / final',
       )
       .optional(),
+    CLE_CHIFFREMENT: z
+      .string(CLE_ATTENDUE)
+      .refine(estCleDe32Octets, CLE_ATTENDUE),
   })
   .transform((env, ctx) => {
     const local = env.APP_ENV === 'developpement' || env.APP_ENV === 'test';
@@ -56,6 +66,7 @@ const schema = z
       databaseUrl: env.DATABASE_URL,
       port: env.PORT,
       webOrigin,
+      cleChiffrement: Buffer.from(env.CLE_CHIFFREMENT, 'base64'),
     };
   });
 
