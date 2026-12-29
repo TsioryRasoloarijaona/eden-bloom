@@ -20,7 +20,7 @@ _Validée le 29/12/2026._
 | R9 | Une route métier qui ne déclare pas son droit est refusée à tous. Un test parcourt toutes les routes. | SEC-01 |
 | R10 | Un rôle retiré cesse d'agir à la requête suivante, sans reconnexion. | SEC-01 |
 | R11 | Direction et finance sont toujours des comptes sensibles (code du téléphone). | décidé en L1-02 |
-| R12 | Libérer un lot est réservé au rôle qualité ; ni la direction ni l'administrateur ne le peuvent. | §16 |
+| R12 | Libérer un lot est réservé au rôle qualité ; ni la direction ni l'administrateur ne le peuvent. Direction et Qualité ne se cumulent pas. | §16 |
 
 ## Qui voit quel prix
 | Rôle | Producteur | Entre sociétés | Client final |
@@ -43,8 +43,7 @@ En gras : écrit dans le cahier.
 - `GET /moi` : ajoute `droits`, calculés par le serveur pour la société active.
 - `GET`, `POST`, `PATCH /utilisateurs` : ajoutent `roles: [{societe, role}]`, vide si absent. Réservé à l'administrateur.
 
-Les prix et commandes n'existent pas encore : ce ticket livre le mécanisme (droits, filtre des prix, périmètre par société) que
-chaque module réutilisera, testé sur des routes d'essai réservées aux tests.
+Prix et commandes n'existent pas encore : ce ticket livre le mécanisme, testé sur des routes d'essai réservées aux tests.
 
 ## Écrans
 Fiche et création d'un compte : rôles sous chaque société cochée ; « Direction » à part, qui coche les deux. Liste : colonne et filtre par rôle.
@@ -52,23 +51,24 @@ Fiche et création d'un compte : rôles sous chaque société cochée ; « Direc
 ## Exclu
 - Limite par site (SEC-01, §14) : L1-08, avec la table des sites.
 - Menus par rôle, espagnol : L1-09. Trace des changements de rôle : L1-04.
-- Accès du chauffeur à sa mission (T08) : lot 6. Portail client : P2.
-- Séparation validation, émission et paiement : le mécanisme est ici, chaque droit arrive avec son module.
+- Chauffeur (T08) : lot 6. Portail client : P2.
+- Séparation validation, émission et paiement : avec chaque module.
 
 ## Décisions (utilisateur, 29/12/2026)
 - Les achats Eden Bloom ne voient pas le prix de vente à Veggie X.
-- Pas d'autorisation spéciale ouvrant le coût producteur à un commercial : à décider plus tard, avec qui l'accorde.
+- Pas d'autorisation spéciale ouvrant le coût producteur à un commercial : à décider plus tard.
+- Direction + Qualité sur la même personne : interdit.
 
 ## Noms fixés (partagés par les tests et le code)
 - Rôles : EB `achats`, `station`, `qualite`, `logistique`, `finance` ; VX `commercial`, `logistique`, `finance` ; `direction` partout.
 - `roles` : `[{societe: "EB", role: "achats"}]`, trié par société puis par rôle. `direction` s'envoie et se lit pour EB **et** VX.
-  400 si doublon, rôle d'une autre société, société absente du compte après la modification, ou direction dans une seule société.
+  400 si doublon, rôle d'une autre société, société absente du compte après la modification, direction dans une seule société, ou direction avec qualité.
 - `PATCH` avec `roles` : remplace tous les rôles. Avec `societes` sans `roles` : les rôles de la société retirée partent, et la
   direction avec eux. Sans `societes` ni `roles` : rien ne change. Mêmes règles de version (409) et d'auteur qu'en L1-02.
 - R11 : `sensible: false` avec finance ou direction est corrigé en `true`, comme pour un administrateur ; rôle retiré, il reste `true` tant qu'on ne le décoche pas.
 - Droits : `prix-producteur`, `prix-intersocietes`, `prix-client`, `liberer-lot`, `vue-consolidee`.
 - `GET /moi`, `PUT /moi/societe` : `droits`, tableau trié ; vide sans société active et avant l'étape `connecte`.
-- `src/droits/droits.ts` : `droitsDe(roles, societe)` rend les droits triés pour cette société. `DROITS_DE_LECTURE` : la direction n'a
+- `src/droits/droits.ts` : `droitsDe(roles, societe)` rend les droits triés pour cette société ; jamais `liberer-lot` si un rôle direction est présent. `DROITS_DE_LECTURE` : la direction n'a
   que ceux-là.
 - `src/droits/prix.ts` : `sansPrixInterdits(valeur, regles, droits)`, avec `regles = {champ: [droits exigés]}` ; retire le champ à toute
   profondeur, tableaux compris, si **un** droit manque. Un champ calculé (marge) exige les droits de tous les prix dont il vient.
@@ -80,5 +80,5 @@ Fiche et création d'un compte : rôles sous chaque société cochée ; « Direc
 - `UtilisateurConnecte` gagne `droits: Droit[]`.
 - Écran : cases nommées par le rôle (« Achats », « Qualité »…) dans un groupe « Rôles Eden Bloom » ou « Rôles Veggie X » ; case
   « Direction ». Rôles absents de l'envoi s'il n'y en a aucun à la création.
-- Écran : Finance ou Direction coche et bloque « Compte sensible ». Décocher une société retire « Direction ». Filtre : une option par
+- Écran : Finance ou Direction coche et bloque « Compte sensible ». Décocher une société retire « Direction ». « Direction » cochée bloque « Qualité », et l'inverse, en le disant. Filtre : une option par
   nom de rôle, commune aux deux sociétés ; la colonne précise la société.
