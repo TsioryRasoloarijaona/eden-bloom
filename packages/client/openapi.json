@@ -301,6 +301,14 @@
                         "configurer-code"
                       ]
                     },
+                    "langue": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "es",
+                        "fr"
+                      ]
+                    },
                     "societes": {
                       "type": "array",
                       "items": {
@@ -344,6 +352,25 @@
                           "vue-consolidee"
                         ]
                       }
+                    },
+                    "menus": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dossiers",
+                          "clients",
+                          "commandes",
+                          "achats",
+                          "stocks",
+                          "qualite",
+                          "export",
+                          "import",
+                          "transport",
+                          "finance",
+                          "pilotage"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -353,9 +380,11 @@
                     "administrateur",
                     "sensible",
                     "etape",
+                    "langue",
                     "societes",
                     "societeActive",
-                    "droits"
+                    "droits",
+                    "menus"
                   ],
                   "additionalProperties": false
                 }
@@ -430,6 +459,14 @@
                         "configurer-code"
                       ]
                     },
+                    "langue": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "es",
+                        "fr"
+                      ]
+                    },
                     "societes": {
                       "type": "array",
                       "items": {
@@ -473,6 +510,25 @@
                           "vue-consolidee"
                         ]
                       }
+                    },
+                    "menus": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dossiers",
+                          "clients",
+                          "commandes",
+                          "achats",
+                          "stocks",
+                          "qualite",
+                          "export",
+                          "import",
+                          "transport",
+                          "finance",
+                          "pilotage"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -482,14 +538,61 @@
                     "administrateur",
                     "sensible",
                     "etape",
+                    "langue",
                     "societes",
                     "societeActive",
-                    "droits"
+                    "droits",
+                    "menus"
                   ],
                   "additionalProperties": false
                 }
               }
             }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Moi"
+        ]
+      }
+    },
+    "/moi/langue": {
+      "put": {
+        "operationId": "MoiController_choisirLangue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "langue": {
+                    "type": "string",
+                    "enum": [
+                      "es",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "langue"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
           },
           "400": {
             "description": ""
@@ -1428,6 +1531,76 @@
         },
         "tags": [
           "Utilisateurs"
+        ]
+      }
+    },
+    "/recherche": {
+      "get": {
+        "operationId": "RechercheController_chercher",
+        "parameters": [
+          {
+            "name": "texte",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "sorte": {
+                        "type": "string",
+                        "enum": [
+                          "utilisateur"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "titre": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "sorte",
+                      "id",
+                      "titre",
+                      "detail"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Recherche"
         ]
       }
     }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DROITS } from '../droits/droits.js';
-import { CodeSociete } from '../generated/prisma/enums.js';
+import { MENUS } from '../droits/menus.js';
+import { CodeSociete, Langue } from '../generated/prisma/enums.js';
 import { etapeSchema } from './etape.js';
 
 export const codeSocieteSchema = z.enum(CodeSociete);
@@ -36,6 +37,9 @@ export type Activation = z.infer<typeof activationSchema>;
 export const choixSocieteSchema = z.object({ code: codeSocieteSchema });
 export type ChoixSociete = z.infer<typeof choixSocieteSchema>;
 
+export const choixLangueSchema = z.object({ langue: z.enum(Langue) });
+export type ChoixLangue = z.infer<typeof choixLangueSchema>;
+
 export const moiReponse = z.object({
   id: z.uuid(),
   email: z.string(),
@@ -43,10 +47,14 @@ export const moiReponse = z.object({
   administrateur: z.boolean(),
   sensible: z.boolean(),
   etape: etapeSchema,
+  /** Vide : jamais choisie. */
+  langue: z.enum(Langue).nullable(),
   societes: z.array(z.object({ code: codeSocieteSchema, nom: z.string() })),
   societeActive: codeSocieteSchema.nullable(),
   /** Dans la société active. */
   droits: z.array(z.enum(DROITS)),
+  /** Dans la société active, dans l'ordre d'affichage. */
+  menus: z.array(z.enum(MENUS)),
 });
 export type Moi = z.infer<typeof moiReponse>;
 

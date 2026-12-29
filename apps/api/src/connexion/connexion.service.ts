@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import { rendSensible, rolesDe } from '../droits/droits.js';
-import type { CodeSociete } from '../generated/prisma/enums.js';
+import type { CodeSociete, Langue } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Activation, Connexion } from './connexion.schemas.js';
 import {
@@ -162,6 +162,14 @@ export class ConnexionService {
     await this.prisma.session.updateMany({
       where: { id: sessionId },
       data: { societeId: societe.id },
+    });
+  }
+
+  /** R6. Sans toucher à la version : la fiche ouverte par un administrateur reste valable. */
+  async choisirLangue(id: string, langue: Langue): Promise<void> {
+    await this.prisma.utilisateur.update({
+      where: { id },
+      data: { langue, modifieParId: id },
     });
   }
 

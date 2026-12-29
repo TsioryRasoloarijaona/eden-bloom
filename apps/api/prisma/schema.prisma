@@ -29,6 +29,14 @@ enum Role {
   @@map("role")
 }
 
+/// Langue des écrans (R6).
+enum Langue {
+  es
+  fr
+
+  @@map("langue")
+}
+
 /// Second facteur d'une session, tel que le nomme @nestjs/authentication.
 enum EtatMfa {
   pending
@@ -67,6 +75,8 @@ model Utilisateur {
   administrateur  Boolean      @default(false)
   /// Vrai pour tout administrateur : contrôle « utilisateur_administrateur_sensible » en base.
   sensible        Boolean      @default(false)
+  /// Absente tant que la personne n'a rien choisi.
+  langue          Langue?
   version         Int          @default(1)
   /// Augmente quand toutes les sessions doivent se fermer : une session d'une
   /// autre génération ne vaut rien, même ouverte au même instant.
