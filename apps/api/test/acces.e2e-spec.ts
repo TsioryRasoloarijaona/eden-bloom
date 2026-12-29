@@ -135,7 +135,8 @@ describe('R3 - toute route exige une connexion', () => {
   it('R3 - les routes publiques répondent sans connexion', async () => {
     const nav = banc.navigateur();
     expect((await nav.lire('/health')).status).toBe(200);
-    expect((await nav.lire('/openapi.json')).status).toBe(200);
+    // Hors de reponsesRecues : le contrat nomme le champ motDePasse.
+    await request(banc.app.getHttpServer()).get('/openapi.json').expect(200);
     expect((await nav.poster('/connexion', {})).status).toBe(400);
     expect((await nav.poster('/activation', {})).status).toBe(400);
   });
