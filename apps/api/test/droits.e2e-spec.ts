@@ -296,6 +296,28 @@ describe('Rôles écrits directement en base, sans passer par l’API', () => {
     },
   );
 
+  it('R12 - direction et qualité cumulées : la lecture reste, aucun lot libéré', async () => {
+    const personne = await banc.compte({
+      societes: LES_DEUX,
+      roles: DIRECTION,
+    });
+    await insererRole(personne.id, role('EB', 'qualite'));
+    const nav = await banc.connecter(personne);
+    const lecture = [
+      'prix-client',
+      'prix-intersocietes',
+      'prix-producteur',
+      'vue-consolidee',
+    ];
+    for (const code of LES_DEUX) {
+      expect((await activer(nav, code)).droits).toEqual(lecture);
+      expect(await droitsLus(nav)).toEqual(lecture);
+      const { status } = await nav.poster('/essai/lots/lot-fictif/liberer');
+      expect(status).toBe(403);
+      expect(await droitsExerces(nav)).toEqual(lecture);
+    }
+  });
+
   it.each([
     ['membre d’EB seulement', ['EB']],
     ['membre des deux', LES_DEUX],

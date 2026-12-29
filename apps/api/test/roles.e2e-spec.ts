@@ -106,6 +106,16 @@ describe('R2, R3 - rôles permis et refusés', () => {
     ['direction chez VX seulement', LES_DEUX, [role('VX', 'direction')]],
     ['direction sans être dans les deux', ['EB'], DIRECTION],
     ['direction dans sa seule société', ['EB'], [role('EB', 'direction')]],
+    [
+      'R12, direction avec qualité',
+      LES_DEUX,
+      [...DIRECTION, role('EB', 'qualite')],
+    ],
+    [
+      'R12, direction avec qualité et un autre rôle',
+      LES_DEUX,
+      [role('EB', 'qualite'), role('VX', 'commercial'), ...DIRECTION],
+    ],
     ['rôle inconnu', ['EB'], [role('EB', 'patron')]],
     ['société inconnue', ['EB'], [role('ZZ', 'achats')]],
     ['rôle sans société', ['EB'], [{ role: 'achats' }]],
@@ -192,6 +202,45 @@ describe('Modifier les rôles', () => {
     const fiche = await modifier(id, { societes: ['EB'] });
     expect(fiche).toMatchObject({ societes: ['EB'], roles: [] });
   });
+
+  const QUALITE = [role('EB', 'qualite')];
+
+  it.each([
+    ['qualité ajoutée à un compte direction', DIRECTION],
+    ['direction ajoutée à un compte qualité', QUALITE],
+  ])('R12 - %s : 400, sans rien changer', async (_cas, depart) => {
+    const id = await inviter(LES_DEUX, depart);
+    const avant = await banc.fiche(id);
+    const { status } = await banc.modifier(id, {
+      nom: 'Nom Glissé',
+      roles: [...DIRECTION, ...QUALITE],
+    });
+    expect(status).toBe(400);
+    expect(await banc.fiche(id)).toEqual(avant);
+  });
+
+  it('R12 - société et direction ajoutées à un compte qualité : 400, sans rien changer', async () => {
+    const id = await inviter(['EB'], QUALITE);
+    const avant = await banc.fiche(id);
+    const { status } = await banc.modifier(id, {
+      societes: LES_DEUX,
+      roles: [...QUALITE, ...DIRECTION],
+    });
+    expect(status).toBe(400);
+    expect(await banc.fiche(id)).toEqual(avant);
+  });
+
+  it.each([
+    ['qualité à direction', QUALITE, DIRECTION],
+    ['direction à qualité', DIRECTION, QUALITE],
+  ])(
+    'R12 - passer de %s en un seul envoi est accepté',
+    async (_cas, depart, arrivee) => {
+      const id = await inviter(LES_DEUX, depart);
+      const fiche = await modifier(id, { roles: arrivee });
+      expect(fiche.roles).toStrictEqual(arrivee);
+    },
+  );
 
   it('R2 - société et rôle ajoutés ensemble', async () => {
     const id = await inviter(['EB'], []);

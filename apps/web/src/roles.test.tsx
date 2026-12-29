@@ -34,6 +34,26 @@ const caseRole = async (nomGroupe: string, role: string) =>
   within(await groupe(nomGroupe)).getByRole<HTMLInputElement>('checkbox', { name: role })
 const clic = async (cible: Promise<HTMLInputElement>) => fireEvent.click(await cible)
 
+/** R12 : case bloquée, avec une explication reliée à elle, visible, qui nomme l'autre rôle. */
+async function attendreBloquee(cible: () => Promise<HTMLInputElement>, autreRole: RegExp) {
+  await waitFor(async () => expect((await cible()).disabled).toBe(true))
+  const champ = await cible()
+  expect(champ.checked).toBe(false)
+  const aides = (champ.getAttribute('aria-describedby') ?? '')
+    .split(/\s+/)
+    .flatMap((id) => document.getElementById(id) ?? [])
+  // Une case bloquée ne prend pas le focus : l'explication doit se lire à l'écran.
+  const lisibles = aides.filter((aide) => !aide.closest('.sr-only, .hidden, [hidden], [aria-hidden="true"]'))
+  expect(lisibles.map((aide) => aide.textContent).join(' ')).toMatch(autreRole)
+}
+
+async function attendreLibre(cible: () => Promise<HTMLInputElement>) {
+  await waitFor(async () => expect((await cible()).disabled).toBe(false))
+}
+
+const qualite = () => caseRole(EB, 'Qualité')
+const direction = () => caseDe('Direction')
+
 /** L'ordre d'envoi est libre : l'API trie. */
 const tries = (roles: Role[] = []) =>
   roles.toSorted((a, b) => `${a.societe} ${a.role}`.localeCompare(`${b.societe} ${b.role}`))
@@ -132,6 +152,48 @@ describe('Création d’un compte', () => {
     expect(tries(corps.roles)).toEqual(corps.societes?.length === 2 ? DIRECTION : [])
   })
 
+  it('R12 - « Direction » cochée bloque « Qualité » en le disant ; décochée, la débloque', async () => {
+    const serveur = await ouvrirCreation()
+    await clic(caseDe('Eden Bloom'))
+    await attendreLibre(qualite)
+    await clic(direction())
+    await attendreBloquee(qualite, /direction/i)
+    expect((await direction()).disabled).toBe(false)
+    expect((await caseRole(EB, 'Achats')).disabled).toBe(false)
+
+    await clic(direction())
+    await attendreLibre(qualite)
+    await clic(qualite())
+    expect(tries((await creer(serveur)).roles)).toEqual([{ societe: 'EB', role: 'qualite' }])
+  })
+
+  it('R12 - « Qualité » cochée bloque « Direction » en le disant ; décochée, la débloque', async () => {
+    const serveur = await ouvrirCreation()
+    await clic(caseDe('Eden Bloom'))
+    await attendreLibre(direction)
+    await clic(qualite())
+    await attendreBloquee(direction, /qualité/i)
+    expect((await qualite()).disabled).toBe(false)
+
+    await clic(qualite())
+    await attendreLibre(direction)
+    await clic(direction())
+    expect(tries((await creer(serveur)).roles)).toEqual(DIRECTION)
+  })
+
+  it('R12 - décocher une société débloque la case que son rôle bloquait', async () => {
+    await ouvrirCreation()
+    await clic(direction())
+    await attendreBloquee(qualite, /direction/i)
+    await clic(caseDe('Veggie X'))
+    await attendreLibre(qualite)
+
+    await clic(qualite())
+    await attendreBloquee(direction, /qualité/i)
+    await clic(caseDe('Eden Bloom'))
+    await attendreLibre(direction)
+  })
+
   it('R2 - un refus du serveur est affiché, les rôles restent cochés', async () => {
     await ouvrirCreation({ 'POST /utilisateurs': [400, { message: 'détail technique fictif' }] })
     await clic(caseDe('Eden Bloom'))
@@ -220,6 +282,40 @@ describe('Fiche d’un compte', () => {
     await clic(caseDe('Direction'))
     expect(await enregistrer(serveur)).toMatchObject({ version: 3, roles: [] })
   })
+
+  const QUALITE = [{ societe: 'EB', role: 'qualite' }]
+
+  it.each([
+    ['Direction', DIRECTION, qualite, /direction/i],
+    ['Qualité', QUALITE, direction, /qualité/i],
+  ] as const)('R12 - un compte « %s » ouvre avec l’autre case bloquée', async (_nom, roles, autre, motif) => {
+    await ouvrirFiche({ societes: ['EB', 'VX'], roles })
+    await attendreBloquee(autre, motif)
+  })
+
+  // Cumul écrit avant la règle : l'écran doit permettre d'en sortir.
+  it.each([
+    ['Qualité', qualite, direction, DIRECTION, /direction/i],
+    ['Direction', direction, qualite, QUALITE, /qualité/i],
+  ] as const)(
+    'R12 - les deux déjà cochées : « %s » se décoche, puis se bloque',
+    async (_nom, retiree, gardee, roles, motif) => {
+      const serveur = await ouvrirFiche({
+        societes: ['EB', 'VX'],
+        sensible: true,
+        roles: [...DIRECTION, ...QUALITE],
+      })
+      for (const cible of [retiree, gardee]) {
+        expect((await cible()).checked).toBe(true)
+        expect((await cible()).disabled).toBe(false)
+      }
+      await clic(retiree())
+      await attendreBloquee(retiree, motif)
+      expect((await gardee()).checked).toBe(true)
+      expect((await gardee()).disabled).toBe(false)
+      expect(tries((await enregistrer(serveur)).roles)).toEqual(roles)
+    },
+  )
 })
 
 describe('Liste des utilisateurs', () => {

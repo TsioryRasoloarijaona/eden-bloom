@@ -46,6 +46,27 @@ describe('droitsDe', () => {
     },
   );
 
+  it.each([
+    ['EB et VX', DIRECTION],
+    ['EB seulement', DIRECTION.slice(0, 1)],
+    ['VX seulement', DIRECTION.slice(1)],
+  ])(
+    'R12 - direction (%s) et qualité cumulées : jamais « liberer-lot »',
+    (_cas, direction) => {
+      const roles: Role[] = [{ societe: 'EB', role: 'qualite' }, ...direction];
+      for (const liste of [roles, roles.toReversed()]) {
+        expect(droitsDe(liste, 'EB')).not.toContain('liberer-lot');
+        expect(droitsDe(liste, 'VX')).not.toContain('liberer-lot');
+      }
+    },
+  );
+
+  it('R12 - direction et qualité cumulées : la lecture reste', () => {
+    const roles: Role[] = [...DIRECTION, { societe: 'EB', role: 'qualite' }];
+    expect(droitsDe(roles, 'EB')).toEqual(TOUT_LIRE);
+    expect(droitsDe(roles, 'VX')).toEqual(TOUT_LIRE);
+  });
+
   it('R3 - la direction n’a que des droits de lecture', () => {
     const lecture: Droit[] = [...DROITS_DE_LECTURE];
     expect(lecture).toEqual(expect.arrayContaining(droitsDe(DIRECTION, 'EB')));
