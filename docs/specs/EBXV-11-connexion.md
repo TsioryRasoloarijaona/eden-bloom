@@ -51,13 +51,12 @@ accueil provisoire ; liste et fiche des utilisateurs.
 - En production, web et API sur le même domaine, sinon le cookie est bloqué.
 
 ## Exclu
-- Rôles métier, sites, prix confidentiels : L1-03, qui reliera les rôles aux comptes sensibles.
-- Historique non effaçable : L1-04. Menus et espagnol : L1-09. Envoi des liens par e-mail : L1-10.
+- Rôles métier, sites, prix confidentiels : L1-03.
+- Historique non effaçable : L1-04. Menus et espagnol : L1-09.
 - Accès des chauffeurs et clients (liens de mission).
 
 ## Décisions
-1. Comptes sensibles : administrateurs, direction, finance. Jusqu'aux rôles (L1-03), l'administrateur coche « sensible ».
-2. L'administrateur transmet lui-même le lien d'activation, jusqu'aux e-mails de L1-10.
+Comptes sensibles : administrateurs, direction, finance ; cochés à la main jusqu'à L1-03. Lien transmis à la main jusqu'à L1-10.
 
 ## Noms fixés (partagés par les tests et le code)
 | Requête | Réponse |
@@ -74,13 +73,15 @@ accueil provisoire ; liste et fiche des utilisateurs.
 | `GET /utilisateurs`, `GET`/`PATCH /utilisateurs/:id` | `{id, email, nom, actif, administrateur, sensible, codeConfigure, societes: ["EB"], version}` (liste : tableau) |
 | `POST /utilisateurs` `{email, nom, societes, administrateur, sensible}` | 201 `{utilisateur, lienActivation, expireLe}` ; 409 si e-mail pris |
 | `PATCH /utilisateurs/:id` `{version, …champs changés}` | 409 si version dépassée ou dernier administrateur |
-| `POST /utilisateurs/:id/lien` | 200 `{lienActivation, expireLe}` ; annule le lien précédent |
+| `POST /utilisateurs/:id/lien` | 200 `{lienActivation, expireLe}` ; annule le lien précédent ; 409 si compte désactivé |
 | `POST /utilisateurs/:id/reinitialiser-code` | 204 |
 
 - Saisie invalide : 400. Identifiant inconnu : 404. À l'étape `configurer-code`, seuls `/moi`, `/moi/code…` et `/deconnexion` répondent ; le reste, 403.
 - Lien : `<WEB_ORIGIN>/activation#jeton=…`.
 - `CLE_CHIFFREMENT` : 32 octets en base64, lue par `lireConfig` sous le nom `cleChiffrement`.
 - `societeActive` : le code. `pays` : `MA`, `ES`. `GET /moi` à l'étape `code` : 401.
-- R9 compte par e-mail **et** adresse réseau.
+- R9 : 5 échecs par e-mail **et** adresse réseau, 50 par adresse seule.
+- `PROXY_DE_CONFIANCE` (facultative) : adresse du relais dont l'API croit `X-Forwarded-For`.
+- `/moi/code/preparer` rend la même clé pendant 10 minutes, à la même session.
 - `admin:creer` : deux sociétés ; possible même s'il existe déjà un administrateur (secours).
 - Pages : `/connexion`, `/activation`, `/code`, `/societe`, `/`, `/utilisateurs`, `/utilisateurs/:id`.
