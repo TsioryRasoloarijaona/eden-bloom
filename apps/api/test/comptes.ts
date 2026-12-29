@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { Agent } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
@@ -33,9 +33,15 @@ export interface Personne {
   codesSecours: string[];
 }
 
+export interface RoleAttribue {
+  societe: string;
+  role: string;
+}
+
 interface DemandeCompte {
   nom?: string;
   societes?: string[];
+  roles?: RoleAttribue[];
   administrateur?: boolean;
   sensible?: boolean;
 }
@@ -182,8 +188,10 @@ export class Banc {
   private sessionAdmin?: Navigateur;
 
   /** Application neuve et premier administrateur, prêt à travailler. */
-  static async ouvrir(): Promise<Banc> {
-    const app = await creerApp({}, { hachageRapide: true });
+  static async ouvrir(
+    complement?: () => Promise<ModuleMetadata>,
+  ): Promise<Banc> {
+    const app = await creerApp({}, { hachageRapide: true, complement });
     try {
       const { PrismaService } = await import('../src/prisma/prisma.service.js');
       const base = app.get(PrismaService);
@@ -380,6 +388,21 @@ async function nettoyer(base: PrismaService) {
     BEGIN
       IF to_regclass('utilisateur') IS NULL THEN RETURN; END IF;
       PERFORM set_config('session_replication_role', 'replica', true);
+      -- D'abord ce qui dépend d'une appartenance (les rôles).
+      FOR lien IN
+        SELECT c.conrelid::regclass AS nom, a.attname AS colonne,
+          cible.attname AS visee
+        FROM pg_constraint c
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+        JOIN pg_attribute cible
+          ON cible.attrelid = c.confrelid AND cible.attnum = c.confkey[1]
+        WHERE c.contype = 'f' AND c.confrelid = to_regclass('appartenance')
+      LOOP
+        EXECUTE format(
+          'DELETE FROM %s WHERE %I IN (SELECT %I FROM appartenance WHERE utilisateur_id IN
+            (SELECT id FROM utilisateur WHERE email ILIKE %L))',
+          lien.nom, lien.colonne, lien.visee, '%@${DOMAINE}');
+      END LOOP;
       FOR lien IN
         SELECT c.conrelid::regclass AS nom, a.attname AS colonne
         FROM pg_constraint c

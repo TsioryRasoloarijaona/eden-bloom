@@ -4,7 +4,7 @@ _Validée le 29/12/2026._
 
 **But** : chacun ne voit et ne fait que ce que son rôle permet, contrôlé par le serveur.
 
-**Cahier** : §16, SEC-01, SYNC-03 (trois prix), §1, §14 (`role`, périmètre), T08.
+**Cahier** : §1, §14, §16, SEC-01, SYNC-03, T08.
 
 ## Règles
 | N° | Règle | Référence |
@@ -34,7 +34,7 @@ _Validée le 29/12/2026._
 | Finance VX | non | oui | oui |
 | Logistique VX | non | non | non |
 
-En gras : écrit dans le cahier. Le reste est proposé.
+En gras : écrit dans le cahier.
 
 ## Tables
 - `role_attribue` : appartenance, rôle ; unique ensemble. Retirer une société retire ses rôles.
@@ -44,10 +44,10 @@ En gras : écrit dans le cahier. Le reste est proposé.
 - `GET`, `POST`, `PATCH /utilisateurs` : ajoutent `roles: [{societe, role}]`, vide si absent. Réservé à l'administrateur.
 
 Les prix et commandes n'existent pas encore : ce ticket livre le mécanisme (droits, filtre des prix, périmètre par société) que
-chaque module réutilisera. Il est testé sur des routes d'essai réservées aux tests, puis sur les vraies en L2.
+chaque module réutilisera, testé sur des routes d'essai réservées aux tests.
 
 ## Écrans
-Fiche et création d'un compte : rôles par société, sous chaque société cochée ; « Direction » à part, qui coche les deux sociétés. Liste : colonne et filtre par rôle.
+Fiche et création d'un compte : rôles sous chaque société cochée ; « Direction » à part, qui coche les deux. Liste : colonne et filtre par rôle.
 
 ## Exclu
 - Limite par site (SEC-01, §14) : L1-08, avec la table des sites.
@@ -58,7 +58,6 @@ Fiche et création d'un compte : rôles par société, sous chaque société coc
 ## Décisions (utilisateur, 29/12/2026)
 - Les achats Eden Bloom ne voient pas le prix de vente à Veggie X.
 - Pas d'autorisation spéciale ouvrant le coût producteur à un commercial : à décider plus tard, avec qui l'accorde.
-- Limite par site reportée à L1-08.
 
 ## Noms fixés (partagés par les tests et le code)
 - Rôles : EB `achats`, `station`, `qualite`, `logistique`, `finance` ; VX `commercial`, `logistique`, `finance` ; `direction` partout.
@@ -66,7 +65,7 @@ Fiche et création d'un compte : rôles par société, sous chaque société coc
   400 si doublon, rôle d'une autre société, société absente du compte après la modification, ou direction dans une seule société.
 - `PATCH` avec `roles` : remplace tous les rôles. Avec `societes` sans `roles` : les rôles de la société retirée partent, et la
   direction avec eux. Sans `societes` ni `roles` : rien ne change. Mêmes règles de version (409) et d'auteur qu'en L1-02.
-- R11 : `sensible: false` avec finance ou direction est corrigé en `true`, comme pour un administrateur.
+- R11 : `sensible: false` avec finance ou direction est corrigé en `true`, comme pour un administrateur ; rôle retiré, il reste `true` tant qu'on ne le décoche pas.
 - Droits : `prix-producteur`, `prix-intersocietes`, `prix-client`, `liberer-lot`, `vue-consolidee`.
 - `GET /moi`, `PUT /moi/societe` : `droits`, tableau trié ; vide sans société active et avant l'étape `connecte`.
 - `src/droits/droits.ts` : `droitsDe(roles, societe)` rend les droits triés pour cette société. `DROITS_DE_LECTURE` : la direction n'a
@@ -81,3 +80,5 @@ Fiche et création d'un compte : rôles par société, sous chaque société coc
 - `UtilisateurConnecte` gagne `droits: Droit[]`.
 - Écran : cases nommées par le rôle (« Achats », « Qualité »…) dans un groupe « Rôles Eden Bloom » ou « Rôles Veggie X » ; case
   « Direction ». Rôles absents de l'envoi s'il n'y en a aucun à la création.
+- Écran : Finance ou Direction coche et bloque « Compte sensible ». Décocher une société retire « Direction ». Filtre : une option par
+  nom de rôle, commune aux deux sociétés ; la colonne précise la société.

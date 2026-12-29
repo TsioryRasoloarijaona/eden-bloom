@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer, type AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { PasswordHasher } from '@nestjs/authentication';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { App } from 'supertest/types.js';
 
@@ -27,16 +27,27 @@ export function prisma(args: string[], env: Record<string, string>) {
  * L'application réelle, réglée comme dans main.ts. Les modules sont rechargés :
  * la configuration peut être lue dès l'import d'AppModule.
  * hachageRapide : allège les mots de passe des tests, jamais la vraie application.
+ * complement : routes d'essai ajoutées à la vraie application. Une fonction, car
+ * elle doit importer src/ après le rechargement des modules.
  */
 export async function creerApp(
   env: Record<string, string> = {},
-  { hachageRapide = false } = {},
+  {
+    hachageRapide = false,
+    complement,
+  }: {
+    hachageRapide?: boolean;
+    complement?: () => Promise<ModuleMetadata>;
+  } = {},
 ): Promise<INestApplication<App>> {
   Object.assign(process.env, env);
   vi.resetModules();
   const { AppModule } = await import('../src/app.module.js');
   const { configurerApp } = await import('../src/configurer-app.js');
-  const preparation = Test.createTestingModule({ imports: [AppModule] });
+  const preparation = Test.createTestingModule({
+    ...(await complement?.()),
+    imports: [AppModule],
+  });
   if (hachageRapide) {
     preparation
       .overrideProvider(PasswordHasher)
