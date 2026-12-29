@@ -3,7 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate, useRevalidator } from 'react-router'
 import { appeler, client, type Compte, INDISPONIBLE, type Lien as LienActivation, SOCIETES } from '../api.ts'
 import type { chargerUtilisateurs } from '../chargements.ts'
-import { Alerte, Bloc, Bouton, Etat, FOCUS, Lien, PageConnectee } from '../composants.tsx'
+import { Bloc, Bouton, Etat, FOCUS, Lien, PageConnectee, PiedFormulaire } from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
 import ChampsCompte, { AUCUNE_SOCIETE } from './ChampsCompte.tsx'
 import LienATransmettre from './LienATransmettre.tsx'
@@ -56,7 +56,8 @@ export default function Utilisateurs() {
           }}
         />
       )}
-      <Liste comptes={comptes} />
+      {/* La clé remet la liste entière : le compte créé y est toujours visible. */}
+      <Liste key={cree?.lien.lienActivation} comptes={comptes} />
     </PageConnectee>
   )
 }
@@ -123,7 +124,7 @@ function Liste({ comptes }: { comptes: Compte[] }) {
       </p>
       {visibles.length === 0 ? (
         <div className="space-y-4 px-5 py-11 text-center">
-          <p>Personne ne correspond à cette recherche.</p>
+          <p>Aucun compte trouvé.</p>
           <Bouton genre="secondaire" onClick={effacer}>
             Tout afficher
           </Bouton>
@@ -159,7 +160,7 @@ function Ligne({ compte }: { compte: Compte }) {
   return (
     <tr className="hover:bg-fond max-md:block max-md:space-y-1 max-md:px-4 max-md:py-3">
       <td className="max-md:block md:px-4 md:py-2.5">
-        <Lien to={`/utilisateurs/${compte.id}`} className="break-words md:min-h-0">
+        <Lien to={`/utilisateurs/${compte.id}`} className="break-words">
           {compte.nom}
         </Lien>
         <p className="text-sm break-all text-second">{compte.email}</p>
@@ -210,17 +211,15 @@ function NouveauCompte({
         <h2 id="nouveau-compte" className="border-b border-bord px-4 py-3 text-lg font-semibold md:px-6">
           Nouveau compte
         </h2>
-        <ChampsCompte>
-          <Alerte>{erreur}</Alerte>
-          <div className="flex flex-wrap gap-2.5">
-            <Bouton type="submit" enCours={enCours}>
-              Créer le compte
-            </Bouton>
-            <Bouton genre="secondaire" onClick={fermer}>
-              Annuler
-            </Bouton>
-          </div>
-        </ChampsCompte>
+        <ChampsCompte />
+        <PiedFormulaire erreur={erreur}>
+          <Bouton type="submit" enCours={enCours}>
+            Créer le compte
+          </Bouton>
+          <Bouton genre="secondaire" onClick={fermer}>
+            Annuler
+          </Bouton>
+        </PiedFormulaire>
       </Bloc>
     </form>
   )

@@ -109,13 +109,14 @@ export function Champ({
           aria-describedby={[invalide && `${id}-erreur`, aide && `${id}-aide`].filter(Boolean).join(' ') || undefined}
           onInvalid={signaler}
           onInput={() => setInvalide('')}
+          {...(secret && { spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' })}
           className={`block min-h-11 w-full rounded-md border border-contour bg-white px-3 text-base read-only:bg-fond aria-[invalid=true]:border-bloque aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-bloque md:text-[15px] ${secret ? 'pr-12' : ''} ${FOCUS} ${className}`}
           {...reste}
         />
         {secret && (
           <button
             type="button"
-            aria-label="Afficher le mot de passe"
+            aria-label={`Afficher : ${libelle}`}
             aria-pressed={visible}
             onClick={() => setVisible(!visible)}
             className={`absolute inset-y-0 right-0 grid w-11 place-items-center rounded-md text-second hover:text-encre ${FOCUS}`}
@@ -124,11 +125,10 @@ export function Champ({
           </button>
         )}
       </div>
-      {invalide && (
-        <p id={`${id}-erreur`} className="text-sm text-bloque">
-          {invalide}
-        </p>
-      )}
+      {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone présente. */}
+      <p id={`${id}-erreur`} aria-live="polite" className="text-sm text-bloque empty:sr-only">
+        {invalide}
+      </p>
       {aide && (
         <p id={`${id}-aide`} className="text-sm text-second">
           {aide}
@@ -184,6 +184,24 @@ export function Section({ titre, aide, children }: { titre: string; aide?: strin
       </div>
       <div className="min-w-0 space-y-5">{children}</div>
     </section>
+  )
+}
+
+/** Les boutons d'un formulaire en sections, alignés sur ses champs. */
+export function PiedFormulaire({ erreur, children }: { erreur?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="max-w-[48.5rem] space-y-4 px-4 py-4 md:px-6 lg:pl-[19rem]">
+      <Alerte>{erreur}</Alerte>
+      <div className="flex flex-wrap items-center gap-2.5">{children}</div>
+    </div>
+  )
+}
+
+export function Succes({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="font-medium text-bon empty:sr-only">
+      {children}
+    </p>
   )
 }
 
@@ -363,6 +381,18 @@ export function PageConnectee({
   const contenu = useRef<HTMLElement>(null)
   // Sur téléphone et tablette, le menu se replie ; sur ordinateur, il est toujours là.
   const repli = ouvert ? '' : 'max-lg:hidden'
+  const menu = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!ouvert) return
+    const fermer = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOuvert(false)
+      menu.current?.focus()
+    }
+    document.addEventListener('keydown', fermer)
+    return () => document.removeEventListener('keydown', fermer)
+  }, [ouvert])
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[14.75rem_minmax(0,1fr)]">
@@ -379,6 +409,7 @@ export function PageConnectee({
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-bord bg-white px-4 py-1.5 md:px-8 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-stretch lg:gap-3.5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-3">
         <SocieteActive moi={moi} />
         <Bouton
+          ref={menu}
           genre="icone"
           aria-expanded={ouvert}
           aria-controls="menu"

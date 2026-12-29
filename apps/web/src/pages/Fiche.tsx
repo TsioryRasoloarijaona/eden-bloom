@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { appeler, client, type Compte, INDISPONIBLE, type Lien as LienActivation, type Moi } from '../api.ts'
 import type { chargerFiche } from '../chargements.ts'
-import { Alerte, Bloc, Bouton, Etat, Lien, PageConnectee, Section } from '../composants.tsx'
+import { Alerte, Bloc, Bouton, Etat, Lien, PageConnectee, PiedFormulaire, Section, Succes } from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
 import ChampsCompte, { AUCUNE_SOCIETE } from './ChampsCompte.tsx'
 import LienATransmettre from './LienATransmettre.tsx'
@@ -43,6 +43,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
   }
 
   const agir = (nom: string, action: () => Promise<string | void>) => {
+    if (enCours) return
     setSucces('')
     setDansLaFiche(nom === 'enregistrer')
     return envoyer(action, nom)
@@ -107,15 +108,6 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     })
   }
 
-  const reponse = (
-    <>
-      <Alerte>{erreur}</Alerte>
-      <p role="status" className="font-medium text-bon empty:hidden">
-        {succes}
-      </p>
-    </>
-  )
-
   return (
     <PageConnectee
       moi={moi}
@@ -125,12 +117,14 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     >
       <Bloc>
         <form onSubmit={enregistrer} className="border-b border-bord">
-          <ChampsCompte key={compte.version} compte={compte}>
-            {dansLaFiche && reponse}
+          <ChampsCompte key={compte.version} compte={compte} />
+          {/* Hors de la clé : le bouton garde le focus après l'enregistrement. */}
+          <PiedFormulaire erreur={dansLaFiche && erreur}>
             <Bouton type="submit" enCours={quoi === 'enregistrer'} occupe={enCours}>
               Enregistrer
             </Bouton>
-          </ChampsCompte>
+            <Succes>{dansLaFiche && succes}</Succes>
+          </PiedFormulaire>
         </form>
         <Section titre="Accès au compte" aide="Désactiver le compte ferme aussitôt ses sessions.">
           <p>
@@ -138,7 +132,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
               ? 'Le code du téléphone est configuré.'
               : 'Aucun code du téléphone n’est configuré.'}
           </p>
-          {!dansLaFiche && reponse}
+          <Alerte>{!dansLaFiche && erreur}</Alerte>
           {lien && <LienATransmettre key={lien.lienActivation} lien={lien} nom={compte.nom} />}
           <div className="flex flex-wrap gap-2.5">
             {compte.actif && (
@@ -159,6 +153,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
             >
               {compte.actif ? 'Désactiver le compte' : 'Réactiver le compte'}
             </Bouton>
+            <Succes>{!dansLaFiche && succes}</Succes>
           </div>
         </Section>
       </Bloc>

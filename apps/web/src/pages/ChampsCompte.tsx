@@ -1,11 +1,11 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { type CodeSociete, type Compte, SOCIETES } from '../api.ts'
 import { Case, Champ, Section } from '../composants.tsx'
 
 export const AUCUNE_SOCIETE = 'Choisissez au moins une société.'
 
-/** Champs communs à la création et à la fiche ; children : les boutons, à la fin. */
-export default function ChampsCompte({ compte, children }: { compte?: Compte; children: ReactNode }) {
+/** Champs communs à la création et à la fiche. */
+export default function ChampsCompte({ compte }: { compte?: Compte }) {
   const [administrateur, setAdministrateur] = useState(compte?.administrateur ?? false)
   const [sensible, setSensible] = useState(compte?.sensible ?? false)
 
@@ -58,7 +58,6 @@ export default function ChampsCompte({ compte, children }: { compte?: Compte; ch
             d’un administrateur.
           </p>
         </fieldset>
-        {children}
       </Section>
     </>
   )

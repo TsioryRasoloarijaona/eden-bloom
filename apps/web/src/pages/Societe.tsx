@@ -20,6 +20,7 @@ export default function Societe() {
 
   return (
     <PageSimple titre="Pour quelle société travaillez-vous ?">
+      {moi.societes.length > 1 && <p className="text-second">Vous pourrez en changer à tout moment.</p>}
       <Alerte>{erreur}</Alerte>
       <ul className="space-y-2.5">
         {moi.societes.map(({ code, nom }) => (
