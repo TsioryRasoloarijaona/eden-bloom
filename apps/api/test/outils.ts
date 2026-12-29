@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer, type AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { PasswordHasher } from '@nestjs/authentication';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { App } from 'supertest/types.js';
@@ -25,17 +26,23 @@ export function prisma(args: string[], env: Record<string, string>) {
 /**
  * L'application réelle, réglée comme dans main.ts. Les modules sont rechargés :
  * la configuration peut être lue dès l'import d'AppModule.
+ * hachageRapide : allège les mots de passe des tests, jamais la vraie application.
  */
 export async function creerApp(
   env: Record<string, string> = {},
+  { hachageRapide = false } = {},
 ): Promise<INestApplication<App>> {
   Object.assign(process.env, env);
   vi.resetModules();
   const { AppModule } = await import('../src/app.module.js');
   const { configurerApp } = await import('../src/configurer-app.js');
-  const module = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+  const preparation = Test.createTestingModule({ imports: [AppModule] });
+  if (hachageRapide) {
+    preparation
+      .overrideProvider(PasswordHasher)
+      .useValue(new PasswordHasher({ logN: 10 }));
+  }
+  const module = await preparation.compile();
   const app = module.createNestApplication<INestApplication<App>>();
   await configurerApp(app);
   await app.init();

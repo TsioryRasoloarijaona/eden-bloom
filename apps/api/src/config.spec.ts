@@ -4,10 +4,13 @@ import { lireConfig } from './config.js';
 const SERVEUR =
   'postgresql://agent_fictif:motdepasse-fictif@serveur-fictif:5432';
 
+const CLE = Buffer.alloc(32, 'cle-fictive');
+
 const ENV_VALIDE = {
   APP_ENV: 'test',
   DATABASE_URL: `${SERVEUR}/erp_test`,
   PORT: '3100',
+  CLE_CHIFFREMENT: CLE.toString('base64'),
 };
 
 /** Tout ce qu'un journal pourrait montrer de l'erreur, cause comprise. */
@@ -33,15 +36,40 @@ describe('R1 - contrôle de la configuration', () => {
     });
   });
 
-  describe.each(['APP_ENV', 'DATABASE_URL', 'PORT'])('%s', (variable) => {
-    it.each([
-      ['absente', undefined],
-      ['vide', ''],
-    ])('R1 - refuse une valeur %s et nomme la variable', (_cas, valeur) => {
-      const affiche = refus({ ...ENV_VALIDE, [variable]: valeur });
-      expect(affiche).toContain(variable);
-      expect(affiche).not.toContain('motdepasse-fictif');
-    });
+  it('EBXV-11 - rend la clé de chiffrement sous le nom cleChiffrement', () => {
+    const { cleChiffrement } = lireConfig(ENV_VALIDE) as unknown as {
+      cleChiffrement: string | Uint8Array;
+    };
+    const octets =
+      typeof cleChiffrement === 'string'
+        ? Buffer.from(cleChiffrement, 'base64')
+        : Buffer.from(cleChiffrement);
+    expect(octets).toEqual(CLE);
+  });
+
+  describe.each(['APP_ENV', 'DATABASE_URL', 'PORT', 'CLE_CHIFFREMENT'])(
+    '%s',
+    (variable) => {
+      it.each([
+        ['absente', undefined],
+        ['vide', ''],
+      ])('R1 - refuse une valeur %s et nomme la variable', (_cas, valeur) => {
+        const affiche = refus({ ...ENV_VALIDE, [variable]: valeur });
+        expect(affiche).toContain(variable);
+        expect(affiche).not.toContain('motdepasse-fictif');
+      });
+    },
+  );
+
+  it.each([
+    ['trop courte (31 octets)', Buffer.alloc(31, 7).toString('base64')],
+    ['trop longue (33 octets)', Buffer.alloc(33, 7).toString('base64')],
+    ['pas en base64', '!cle-fictive-de-44-caracteres-pas-en-base64!'],
+    ['32 caractères au lieu de 32 octets', 'clefictiveclefictiveclefictive12'],
+  ])('EBXV-11 - refuse CLE_CHIFFREMENT %s, sans l’afficher', (_cas, valeur) => {
+    const affiche = refus({ ...ENV_VALIDE, CLE_CHIFFREMENT: valeur });
+    expect(affiche).toContain('CLE_CHIFFREMENT');
+    expect(affiche).not.toContain(valeur);
   });
 
   it.each([
