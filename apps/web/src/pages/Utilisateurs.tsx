@@ -66,7 +66,7 @@ export default function Utilisateurs() {
         />
       )}
       {/* La clé remet la liste entière : le compte créé y est toujours visible. */}
-      <Liste key={cree?.lien.lienActivation} comptes={comptes} />
+      <Liste key={`liste ${cree?.lien.lienActivation}`} comptes={comptes} />
     </PageConnectee>
   )
 }
