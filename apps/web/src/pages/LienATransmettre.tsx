@@ -16,7 +16,7 @@ export default function LienATransmettre({ lien, nom }: { lien: Lien; nom: strin
       ref={section}
       tabIndex={-1}
       aria-label="Lien à transmettre"
-      className="space-y-3 border-l-4 border-marque bg-white p-4"
+      className="space-y-4 rounded-md border border-action/40 bg-action-pale p-4 outline-none"
     >
       <p role="status">
         Transmettez ce lien à {nom}. Il sert une seule fois, jusqu’au{' '}

@@ -9,6 +9,7 @@ export type CodeSociete = Compte['societes'][number]
 
 /** Fixées par la migration : on ne peut ni en créer ni en supprimer (R1). */
 export const SOCIETES: Record<CodeSociete, string> = { EB: 'Eden Bloom', VX: 'Veggie X' }
+export const PAYS: Record<CodeSociete, string> = { EB: 'Maroc', VX: 'Espagne' }
 
 export const INDISPONIBLE = 'Service indisponible. Réessayez dans un instant.'
 export const TROP_D_ESSAIS = 'Trop d’essais. Attendez 15 minutes avant de recommencer.'

@@ -1,8 +1,23 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
 
+/* Le bleu sert aux actions. Vert, orange et rouge ont un seul sens : bon, à surveiller, bloqué. */
 @theme {
-  --color-marque: #1f6849;
-  --color-marque-fonce: #123e31;
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --color-encre: #18212f;
+  --color-second: #526072;
+  --color-bord: #dce1e8;
+  --color-contour: #8793a3;
+  --color-fond: #f6f7f9;
+  --color-survol: #f0f3f7;
+  --color-nuit: #15294a;
+  --color-action: #1f4f8f;
+  --color-action-fort: #173d70;
+  --color-action-pale: #e8eff8;
+  --color-bon: #1d6b43;
+  --color-surveiller: #c77700;
+  --color-bloque: #a8261c;
+  --color-bloque-pale: #fdf1f0;
 }
 
 /* Une attente courte ne clignote pas : elle ne se montre qu'après 200 ms. */
@@ -18,6 +33,9 @@
 
 @layer base {
   body {
-    @apply bg-stone-50 text-stone-900;
+    @apply bg-fond text-[15px] leading-normal text-encre;
+  }
+  button:not([aria-disabled='true']) {
+    cursor: pointer;
   }
 }

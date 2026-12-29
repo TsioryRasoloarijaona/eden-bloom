@@ -29,7 +29,11 @@ export default function Connexion() {
 
   return (
     <PageSimple titre="Connexion">
-      {vientDActiver && <p role="status">Mot de passe enregistré. Vous pouvez vous connecter.</p>}
+      {vientDActiver && (
+        <p role="status" className="font-medium text-bon">
+          Mot de passe enregistré. Vous pouvez vous connecter.
+        </p>
+      )}
       <form onSubmit={connecter} className="space-y-5">
         <Alerte>{erreur}</Alerte>
         <Champ id="email" libelle="E-mail" type="email" autoComplete="username" spellCheck={false} required />
@@ -44,7 +48,7 @@ export default function Connexion() {
           Se connecter
         </Bouton>
       </form>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-second">
         Accès oublié&nbsp;? Demandez un nouveau lien à votre administrateur.
       </p>
     </PageSimple>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { client } from './api.ts'
-import { Bouton } from './composants.tsx'
+import { Bouton, Etat as Voyant } from './composants.tsx'
 
 type Etat = 'chargement' | 'operationnel' | 'indisponible'
 
@@ -34,10 +34,10 @@ export default function App() {
 
   return (
     <div className="space-y-3">
-      <p ref={message} tabIndex={-1} role="status">
-        {etat === 'chargement' && 'Chargement…'}
-        {etat === 'operationnel' && 'Système opérationnel'}
-        {etat === 'indisponible' && 'Service indisponible'}
+      <p ref={message} tabIndex={-1} role="status" className="w-fit outline-none">
+        {etat === 'chargement' && <Voyant ton="neutre">Chargement…</Voyant>}
+        {etat === 'operationnel' && <Voyant ton="bon">Système opérationnel</Voyant>}
+        {etat === 'indisponible' && <Voyant ton="bloque">Service indisponible</Voyant>}
       </p>
       {etat === 'indisponible' && (
         <Bouton genre="secondaire" onClick={reessayer}>
