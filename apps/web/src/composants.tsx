@@ -1,30 +1,20 @@
-import {
-  ChevronsUpDown,
-  CircleAlert,
-  Eye,
-  EyeOff,
-  House,
-  LogOut,
-  type LucideIcon,
-  Menu,
-  Users,
-  X,
-} from 'lucide-react'
-import { type ComponentProps, type InvalidEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router'
-import { appeler, client, type CodeSociete, INDISPONIBLE, type Moi, PAYS, SOCIETES } from './api.ts'
-import { Logo } from './Logo.tsx'
+import { CircleAlert, Eye, EyeOff, LogOut } from 'lucide-react'
+import { type ComponentProps, type InvalidEvent, type ReactNode, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { appeler, client, type CodeSociete } from './api.ts'
+import { useTextes } from './langue.ts'
+import type { CleErreur } from './textes/fr.ts'
 import { useEnvoi } from './useEnvoi.ts'
 
 export const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action'
 
-const TAILLE = 'min-h-11 justify-center px-4 text-center md:min-h-10'
+const TAILLE = 'min-h-11 justify-center px-4 text-center md:pointer-fine:min-h-10'
 const GENRES = {
   principal: `${TAILLE} border border-action bg-action text-white hover:border-action-fort hover:bg-action-fort active:bg-nuit`,
   secondaire: `${TAILLE} border border-contour bg-white hover:bg-survol active:bg-bord`,
   danger: `${TAILLE} border border-bloque bg-white text-bloque hover:bg-bloque-pale active:bg-bord`,
-  icone: 'size-11 shrink-0 justify-center text-second hover:bg-survol hover:text-encre md:size-10',
+  icone: 'size-11 shrink-0 justify-center text-second hover:bg-survol hover:text-encre md:pointer-fine:size-10',
   choix:
     'min-h-16 w-full border border-contour bg-white px-4 text-left hover:border-action hover:bg-action-pale active:bg-bord',
 }
@@ -64,16 +54,16 @@ export function Bouton({
 export function Lien({ className = '', ...reste }: ComponentProps<typeof Link>) {
   return (
     <Link
-      className={`inline-flex min-h-11 items-center gap-1 rounded-sm font-medium text-action hover:text-action-fort hover:underline hover:underline-offset-4 md:min-h-8 ${FOCUS} ${className}`}
+      className={`inline-flex min-h-11 items-center gap-1 rounded-sm font-medium text-action hover:text-action-fort hover:underline hover:underline-offset-4 md:pointer-fine:min-h-8 ${FOCUS} ${className}`}
       {...reste}
     />
   )
 }
 
-function messageInvalide({ validity }: HTMLInputElement) {
-  if (validity.valueMissing) return 'Ce champ est obligatoire.'
-  if (validity.typeMismatch) return 'Écrivez un e-mail complet, comme nom@societe.com.'
-  return 'Vérifiez ce champ.'
+function messageInvalide({ validity }: HTMLInputElement): CleErreur {
+  if (validity.valueMissing) return 'champObligatoire'
+  if (validity.typeMismatch) return 'emailIncomplet'
+  return 'champInvalide'
 }
 
 export function Champ({
@@ -84,7 +74,8 @@ export function Champ({
   className = '',
   ...reste
 }: ComponentProps<'input'> & { libelle: string; id: string; aide?: string }) {
-  const [invalide, setInvalide] = useState('')
+  const { commun, erreurs } = useTextes()
+  const [invalide, setInvalide] = useState<CleErreur>()
   const [visible, setVisible] = useState(false)
   const secret = type === 'password'
 
@@ -106,10 +97,10 @@ export function Champ({
           id={id}
           name={id}
           type={secret && visible ? 'text' : type}
-          aria-invalid={invalide !== ''}
+          aria-invalid={invalide !== undefined}
           aria-describedby={[invalide && `${id}-erreur`, aide && `${id}-aide`].filter(Boolean).join(' ') || undefined}
           onInvalid={signaler}
-          onInput={() => setInvalide('')}
+          onInput={() => setInvalide(undefined)}
           {...(secret && { spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' })}
           className={`block min-h-11 w-full rounded-md border border-contour bg-white px-3 text-base read-only:bg-fond aria-[invalid=true]:border-bloque aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-bloque md:text-[15px] ${secret ? 'pr-12' : ''} ${FOCUS} ${className}`}
           {...reste}
@@ -117,7 +108,7 @@ export function Champ({
         {secret && (
           <button
             type="button"
-            aria-label={`Afficher : ${libelle}`}
+            aria-label={commun.afficher(libelle)}
             aria-pressed={visible}
             onClick={() => setVisible(!visible)}
             className={`absolute inset-y-0 right-0 grid w-11 place-items-center rounded-md text-second hover:text-encre ${FOCUS}`}
@@ -128,7 +119,7 @@ export function Champ({
       </div>
       {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone présente. */}
       <p id={`${id}-erreur`} aria-live="polite" className="text-sm text-bloque empty:sr-only">
-        {invalide}
+        {invalide && erreurs[invalide]}
       </p>
       {aide && (
         <p id={`${id}-aide`} className="text-sm text-second">
@@ -141,7 +132,7 @@ export function Champ({
 
 export function Case({ libelle, ...reste }: ComponentProps<'input'> & { libelle: string }) {
   return (
-    <label className="flex min-h-11 w-fit items-center gap-2.5 pr-3 md:min-h-9">
+    <label className="flex min-h-11 w-fit items-center gap-2.5 pr-3 md:pointer-fine:min-h-9">
       <input type="checkbox" className={`size-4.5 shrink-0 accent-action ${FOCUS}`} {...reste} />
       {libelle}
     </label>
@@ -207,14 +198,15 @@ export function Succes({ children }: { children: ReactNode }) {
 }
 
 export function BoutonCopier({ texte, libelle, copie }: { texte: string; libelle: string; copie: string }) {
-  const [resultat, setResultat] = useState('')
+  const { commun } = useTextes()
+  const [resultat, setResultat] = useState<'copie' | 'echec'>()
 
   async function copier() {
     try {
       await navigator.clipboard.writeText(texte)
-      setResultat(copie)
+      setResultat('copie')
     } catch {
-      setResultat('Copie impossible : sélectionnez le texte à la main.')
+      setResultat('echec')
     }
   }
 
@@ -224,7 +216,8 @@ export function BoutonCopier({ texte, libelle, copie }: { texte: string; libelle
         {libelle}
       </Bouton>
       <p role="status" className="text-second">
-        {resultat}
+        {resultat === 'copie' && copie}
+        {resultat === 'echec' && commun.copieImpossible}
       </p>
     </div>
   )
@@ -233,12 +226,13 @@ export function BoutonCopier({ texte, libelle, copie }: { texte: string; libelle
 /** compact : l'icône seule, dans le menu. */
 export function BoutonDeconnexion({ compact = false }: { compact?: boolean }) {
   const naviguer = useNavigate()
+  const { commun } = useTextes()
   const { enCours, erreur, envoyer } = useEnvoi()
 
   const deconnecter = () =>
     envoyer(async () => {
       const { statut } = await appeler(client.POST('/deconnexion'))
-      if (statut !== 204 && statut !== 401) return INDISPONIBLE
+      if (statut !== 204 && statut !== 401) return 'indisponible'
       await naviguer('/connexion')
     })
 
@@ -248,10 +242,10 @@ export function BoutonDeconnexion({ compact = false }: { compact?: boolean }) {
         genre={compact ? 'icone' : 'secondaire'}
         enCours={enCours}
         onClick={deconnecter}
-        title={compact ? 'Se déconnecter' : undefined}
+        title={compact ? commun.seDeconnecter : undefined}
       >
         {compact ? !enCours && <LogOut aria-hidden size={18} /> : null}
-        <span className={compact ? 'sr-only' : ''}>Se déconnecter</span>
+        <span className={compact ? 'sr-only' : ''}>{commun.seDeconnecter}</span>
       </Bouton>
       {erreur && (
         <div className="basis-full">
@@ -259,53 +253,6 @@ export function BoutonDeconnexion({ compact = false }: { compact?: boolean }) {
         </div>
       )}
     </>
-  )
-}
-
-/** Autour de toutes les pages : montre l'attente pendant qu'une autre se charge. */
-export function Cadre() {
-  const attente = useNavigation().state !== 'idle'
-  return (
-    <>
-      <Outlet />
-      {attente && (
-        <p
-          role="status"
-          className="attente fixed inset-x-0 top-0 z-20 bg-nuit py-1 text-center text-sm font-medium text-white"
-        >
-          Chargement…
-        </p>
-      )}
-    </>
-  )
-}
-
-function useTitre(titre: string) {
-  useEffect(() => {
-    document.title = `${titre} – ERP Eden Bloom × Veggie X`
-  }, [titre])
-}
-
-/** Pages hors session : l'identité à gauche, une colonne étroite à droite. */
-export function PageSimple({ titre, children }: { titre: string; children: ReactNode }) {
-  useTitre(titre)
-  return (
-    <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-white md:grid-cols-[minmax(18rem,5fr)_7fr] md:grid-rows-1">
-      <header className="bg-nuit px-5 py-4 text-white md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:justify-between md:p-10">
-        <p className="flex items-center gap-3 font-semibold md:text-lg" translate="no">
-          <Logo sombre className="h-6 md:h-9" />
-          Eden Bloom × Veggie X
-        </p>
-        <p className="hidden max-w-[17em] text-[1.625rem] leading-snug font-medium tracking-tight text-balance md:block">
-          Un dossier commun, de la commande au règlement.
-        </p>
-        <p className="hidden text-sm text-white/75 md:block">ERP réservé aux équipes des deux sociétés</p>
-      </header>
-      <main className="mx-auto w-full max-w-[26rem] space-y-6 px-5 py-9 md:my-auto">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{titre}</h1>
-        {children}
-      </main>
-    </div>
   )
 }
 
@@ -318,170 +265,5 @@ export function Sigle({ code }: { code: CodeSociete }) {
     >
       {code}
     </span>
-  )
-}
-
-function SocieteActive({ moi }: { moi: Moi }) {
-  const code = moi.societeActive
-  if (!code) return <span />
-  const contenu = (
-    <>
-      <Sigle code={code} />
-      <span className="min-w-0 grow leading-tight">
-        <span className="block truncate font-semibold" translate="no">
-          {SOCIETES[code]}
-        </span>
-        <span className="text-[13px] text-second">{PAYS[code]}</span>
-      </span>
-    </>
-  )
-  const forme = 'flex min-h-13 min-w-0 items-center gap-2.5 rounded-md lg:border lg:border-bord lg:p-2'
-  if (moi.societes.length < 2) return <div className={forme}>{contenu}</div>
-  return (
-    <Link to="/societe" className={`${forme} hover:bg-survol ${FOCUS}`}>
-      {contenu}
-      <span className="sr-only">Changer de société</span>
-      <ChevronsUpDown aria-hidden size={18} className="shrink-0 text-second" />
-    </Link>
-  )
-}
-
-function LienMenu({ to, icone: Icone, children }: { to: string; icone: LucideIcon; children: ReactNode }) {
-  return (
-    <li>
-      <NavLink
-        to={to}
-        end={to === '/'}
-        className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 hover:bg-survol aria-[current=page]:bg-action-pale aria-[current=page]:font-semibold aria-[current=page]:text-action-fort lg:min-h-9.5 ${FOCUS}`}
-      >
-        <Icone aria-hidden size={18} strokeWidth={1.75} className="shrink-0" />
-        {children}
-      </NavLink>
-    </li>
-  )
-}
-
-/** Pages de travail : société active, menu, personne connectée. */
-export function PageConnectee({
-  moi,
-  titre,
-  avant,
-  sousTitre,
-  action,
-  children,
-}: {
-  moi: Moi
-  titre: string
-  avant?: ReactNode
-  sousTitre?: ReactNode
-  action?: ReactNode
-  children: ReactNode
-}) {
-  useTitre(titre)
-  const occupee = useNavigation().state !== 'idle'
-  const [ouvert, setOuvert] = useState(false)
-  const contenu = useRef<HTMLElement>(null)
-  // Sur téléphone et tablette, le menu se replie ; sur ordinateur, il est toujours là.
-  const repli = ouvert ? '' : 'max-lg:hidden'
-  const menu = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!ouvert) return
-    const fermer = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOuvert(false)
-      menu.current?.focus()
-    }
-    document.addEventListener('keydown', fermer)
-    return () => document.removeEventListener('keydown', fermer)
-  }, [ouvert])
-
-  return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[14.75rem_minmax(0,1fr)]">
-      <a
-        href="#contenu"
-        onClick={(e) => {
-          e.preventDefault()
-          contenu.current?.focus()
-        }}
-        className={`fixed top-2 left-2 z-20 -translate-y-20 rounded-md bg-nuit px-4 py-2.5 font-medium text-white focus:translate-y-0 ${FOCUS}`}
-      >
-        Aller au contenu
-      </a>
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-bord bg-white px-4 py-1.5 md:px-8 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-stretch lg:gap-3.5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-3">
-        <p className="hidden items-center gap-2.5 px-2 pt-1.5 text-sm font-semibold lg:flex" translate="no">
-          <Logo className="h-5" />
-          Eden Bloom × Veggie X
-        </p>
-        <SocieteActive moi={moi} />
-        <Bouton
-          ref={menu}
-          genre="icone"
-          aria-expanded={ouvert}
-          aria-controls="menu"
-          onClick={() => setOuvert(!ouvert)}
-          className="lg:hidden"
-        >
-          {ouvert ? <X aria-hidden size={20} /> : <Menu aria-hidden size={20} />}
-          <span className="sr-only">Menu</span>
-        </Bouton>
-        <nav id="menu" aria-label="Principale" className={`col-span-2 py-2 lg:py-0 ${repli}`}>
-          <ul className="space-y-0.5">
-            <LienMenu to="/" icone={House}>
-              Accueil
-            </LienMenu>
-            {moi.administrateur && (
-              <LienMenu to="/utilisateurs" icone={Users}>
-                Utilisateurs
-              </LienMenu>
-            )}
-          </ul>
-        </nav>
-        <div
-          className={`col-span-2 flex flex-wrap items-center gap-2 border-t border-bord py-2 pl-2 lg:mt-auto lg:pb-0 ${repli}`}
-        >
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate">{moi.nom}</p>
-            {moi.administrateur && <p className="text-[13px] text-second">Administrateur</p>}
-          </div>
-          <BoutonDeconnexion compact />
-        </div>
-      </header>
-      <main
-        ref={contenu}
-        id="contenu"
-        tabIndex={-1}
-        aria-busy={occupee}
-        className="w-full max-w-[85rem] min-w-0 px-4 py-5 outline-none md:px-8 md:py-6"
-      >
-        {avant}
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance break-words">{titre}</h1>
-            {sousTitre && <div className="text-second">{sousTitre}</div>}
-          </div>
-          {action}
-        </div>
-        <div className="space-y-5">{children}</div>
-      </main>
-    </div>
-  )
-}
-
-export function Chargement() {
-  return (
-    <p role="status" className="attente grid min-h-dvh place-items-center text-second">
-      Chargement…
-    </p>
-  )
-}
-
-/** Quand l'API ne répond pas au chargement d'une page. */
-export function PageErreur() {
-  return (
-    <PageSimple titre="Page indisponible">
-      <Alerte>{INDISPONIBLE}</Alerte>
-      <Bouton onClick={() => window.location.reload()}>Réessayer</Bouton>
-    </PageSimple>
   )
 }
