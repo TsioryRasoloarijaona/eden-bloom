@@ -46,17 +46,17 @@ En gras : écrit dans le cahier.
 Prix et commandes n'existent pas encore : ce ticket livre le mécanisme, testé sur des routes d'essai réservées aux tests.
 
 ## Écrans
-Fiche et création d'un compte : rôles sous chaque société cochée ; « Direction » à part, qui coche les deux. Liste : colonne et filtre par rôle.
+Fiche et création : rôles sous chaque société cochée ; « Direction » à part, qui coche les deux. Liste : colonne et filtre par rôle.
 
 ## Exclu
-- Limite par site (SEC-01, §14) : L1-08, avec la table des sites.
-- Menus par rôle, espagnol : L1-09. Trace des changements de rôle : L1-04.
+- Limite par site (SEC-01, §14) : L1-08.
+- Menus par rôle, espagnol : L1-09. Trace des rôles : L1-04.
 - Chauffeur (T08) : lot 6. Portail client : P2.
 - Séparation validation, émission et paiement : avec chaque module.
 
 ## Décisions (utilisateur, 29/12/2026)
 - Les achats Eden Bloom ne voient pas le prix de vente à Veggie X.
-- Pas d'autorisation spéciale ouvrant le coût producteur à un commercial : à décider plus tard.
+- Pas d'autorisation spéciale ouvrant le coût producteur à un commercial.
 - Direction + Qualité sur la même personne : interdit.
 
 ## Noms fixés (partagés par les tests et le code)
