@@ -86,7 +86,7 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
                   </div>
                   {code === 'EB' && direction && (
                     <p id="qualite-aide" className="text-sm text-second">
-                      « Qualité » ne se cumule pas avec « Direction ».
+                      « Qualité » ne se cumule pas avec « Direction ».
                     </p>
                   )}
                 </fieldset>
@@ -106,7 +106,7 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
           />
           <p id="direction-aide" className="text-sm text-second">
             Lit tout dans les deux sociétés, sans rien modifier.
-            {qualite && ' Ne se cumule pas avec « Qualité ».'}
+            {qualite && ' Ne se cumule pas avec « Qualité ».'}
           </p>
         </fieldset>
         <fieldset>
