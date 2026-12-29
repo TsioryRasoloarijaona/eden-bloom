@@ -33,7 +33,7 @@ const ROLES = [
 /** Jamais traduits (R7), et « E-mail », correct dans les deux langues. */
 const NON_TRADUITS = [
   LIEN, SECRET, SECRET.match(/.{4}/g)!.join(' '), 'Amina Fictive', 'Karim Fictif', 'Lucía Ficticia', 'Eden Bloom', 'Veggie X', 'Français', 'Español',
-  'Google Authenticator', 'nom@societe.com', 'E-mail', 'ERP', 'EB', 'VX', 'QR',
+  'Google Authenticator', 'E-mail', 'ERP', 'EB', 'VX', 'QR',
 ]
 const FRANCAIS =
   /(?<!\p{L})(vous|votre|avec|pour|dans|cette|aucun|aucune|est|et|du|au|aux|chaque|depuis|toujours|compte|comptes|société)(?!\p{L})|[èêëàçùœâîûô]/iu

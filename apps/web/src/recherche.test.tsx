@@ -232,4 +232,66 @@ describe('R10 - au clavier', () => {
     await attendrePage(FICHE)
     expect(await screen.findByRole('heading', { level: 1, name: 'Karim Fictif' })).toBeTruthy()
   })
+
+  /** Liste ouverte sur Karim Fictif, le champ ayant le focus. */
+  async function ouvrirListe() {
+    const outils = await ouvrirRecherche(ADMIN, { 'GET /recherche': [200, [personne('Karim Fictif')]] })
+    outils.taper('karim')
+    return { ...outils, trouve: await attendreProposee(/Karim Fictif/) }
+  }
+  const echap = (cible: Element) => fireEvent.keyDown(cible, { key: 'Escape', code: 'Escape' })
+  const attendreFermee = () => waitFor(() => expect(proposees(/Karim Fictif/)).toEqual([]))
+
+  it('R10 - Échap depuis un résultat ferme la liste et rend le focus au champ', async () => {
+    const { champ, trouve } = await ouvrirListe()
+    trouve.focus()
+    expect(document.activeElement).toBe(trouve)
+    echap(trouve)
+    await attendreFermee()
+    await pause(100)
+    expect(proposees(/Karim Fictif/)).toEqual([])
+    expect(document.activeElement).toBe(champ)
+  })
+
+  it('R10 - après Échap, un clic dans le champ rouvre la liste', async () => {
+    const { champ } = await ouvrirListe()
+    echap(champ)
+    await attendreFermee()
+    expect(document.activeElement).toBe(champ)
+    // Le champ a déjà le focus : un vrai clic n'en donne pas un nouveau.
+    fireEvent.pointerDown(champ)
+    fireEvent.mouseDown(champ)
+    fireEvent.pointerUp(champ)
+    fireEvent.mouseUp(champ)
+    fireEvent.click(champ)
+    await attendreProposee(/Karim Fictif/)
+  })
+
+  it('R10 - Échap garde le texte saisi', async () => {
+    const { champ } = await ouvrirListe()
+    // Par défaut, le navigateur vide un champ de recherche ; jsdom ne le fait pas.
+    expect(echap(champ), 'action par défaut annulée').toBe(false)
+    await attendreFermee()
+    expect(champ.value).toBe('karim')
+  })
+
+  it.each([
+    ['une page du menu', 'factures', /factures et règlements/i, '/finance', 'Factures et règlements'],
+    ['une personne', 'karim', /Karim Fictif/, FICHE, 'Karim Fictif'],
+  ])('R10 - choisir %s amène le focus dans la nouvelle page', async (_cas, mot, nom, chemin, titre) => {
+    const { taper } = await ouvrirRecherche(ADMIN, {
+      'GET /recherche': (_corps, url) => [
+        200,
+        url.searchParams.get('texte') === 'karim' ? [personne('Karim Fictif')] : [],
+      ],
+    })
+    taper(mot)
+    const trouve = await attendreProposee(nom)
+    trouve.focus()
+    fireEvent.click(trouve)
+    await attendrePage(chemin)
+    const h1 = await screen.findByRole('heading', { level: 1, name: titre })
+    await attendreStable()
+    expect([h1.closest('main'), h1]).toContain(document.activeElement)
+  })
 })

@@ -258,6 +258,22 @@ describe('R6 - langue gardée avec le compte', () => {
     expect((await lireMoi(nav)).langue).toBe('fr');
   });
 
+  it('R6 - choisir sa langue ne change pas l’auteur de la dernière modification', async () => {
+    const { personne, nav } = await ouvrir({});
+    const { status } = await banc.modifier(personne.id, { nom: 'Autre Nom' });
+    expect(status).toBe(200);
+    const auteur = async () =>
+      (
+        await banc.base.utilisateur.findUniqueOrThrow({
+          where: { id: personne.id },
+        })
+      ).modifieParId;
+    expect(await auteur()).toBe(banc.racine.id);
+    await choisie(nav, 'es');
+    expect((await lireMoi(nav)).langue).toBe('es');
+    expect(await auteur()).toBe(banc.racine.id);
+  });
+
   it('R6 - la base n’accepte que fr, es ou vide', async () => {
     const { id } = await banc.compte();
     const ecrire = (valeur: string) =>
@@ -412,6 +428,22 @@ describe('R8 - recherche globale', () => {
       }
       expect(statuts).toEqual(Object.fromEntries(chemins.map((c) => [c, 400])));
     }
+  });
+
+  it('R8 - les accents combinants ne comptent pas dans les 2 caractères', async () => {
+    const admin = await banc.admin();
+    const statuts: Record<string, number> = {};
+    // Échappés : à l'œil, les deux écritures de « é » sont identiques.
+    const attendus = {
+      '\u0301\u0301': 400,
+      'q\u0301': 400,
+      '\u00e9q': 200,
+      'e\u0301q': 200,
+    };
+    for (const texte of Object.keys(attendus)) {
+      statuts[texte] = (await chercher(admin, texte)).status;
+    }
+    expect(statuts).toEqual(attendus);
   });
 
   it.each([

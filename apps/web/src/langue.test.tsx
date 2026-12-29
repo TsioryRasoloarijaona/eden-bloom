@@ -129,6 +129,18 @@ describe('R6 - choisir avant la connexion', () => {
   })
 })
 
+it('R5 - en espagnol, l’exemple d’e-mail est aussi en espagnol', async () => {
+  localStorage.setItem('langue', 'es')
+  fauxServeur({})
+  await ouvrir('/connexion')
+  await attendreStable()
+  fireEvent.change(document.querySelector('input[type="email"]')!, { target: { value: 'amina' } })
+  fireEvent.click(document.querySelector('button[type="submit"]')!)
+  await waitFor(() => expect(texte()).toMatch(/\S+@\S+\.com/))
+  expect(texte()).toContain('nombre@empresa.com')
+  expect(texte()).not.toContain('nom@societe.com')
+})
+
 describe('R6 - choisir une fois connecté', () => {
   const FICHE = `/utilisateurs/${ID}`
   const serveurAdmin = (regles: Regles) =>
@@ -187,6 +199,17 @@ describe('R6 - choisir une fois connecté', () => {
     expect(await bouton(/nouveau compte/i)).toBeTruthy()
     await attendreStable()
     expect(langueAffichee()).toBe('fr')
+  })
+
+  it('R6 - session expirée : retour à la connexion', async () => {
+    const { regles, corpsDe } = serveurAdmin({})
+    await ouvrir('/utilisateurs')
+    await screen.findByText('Karim Fictif')
+    regles['GET /moi'] = REFUS
+    regles['PUT /moi/langue'] = REFUS
+    await choisirLangue('Español')
+    await waitFor(() => expect(corpsDe('PUT /moi/langue')).toHaveLength(1))
+    await attendrePage('/connexion')
   })
 
   it('la saisie d’un nouveau compte est conservée', async () => {
