@@ -5,6 +5,13 @@ import {
   type SessionRecord,
 } from '@nestjs/authentication';
 import { type ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  type Droit,
+  droitsDe,
+  rendSensible,
+  type RoleDansSociete,
+  rolesDe,
+} from '../droits/droits.js';
 import type { CodeSociete } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type Etape, etapeDe } from './etape.js';
@@ -22,6 +29,10 @@ export interface UtilisateurConnecte {
   etape: Etape;
   societes: Societe[];
   societeActive: Societe | null;
+  /** Dans toutes ses sociétés. Pour un contrôle, utiliser droits. */
+  roles: RoleDansSociete[];
+  /** Dans la société active ; aucun avant l'étape « connecte ». */
+  droits: Droit[];
 }
 
 declare module '@nestjs/authentication' {
@@ -54,7 +65,10 @@ export class SessionAuth extends SessionCookieProvider<UtilisateurConnecte> {
         generation: true,
         codeTelephone: { select: { confirme: true } },
         appartenances: {
-          select: { societe: { select: { id: true, code: true, nom: true } } },
+          select: {
+            societe: { select: { id: true, code: true, nom: true } },
+            roles: { select: { role: true } },
+          },
           orderBy: { societe: { code: 'asc' } },
         },
       },
@@ -62,22 +76,32 @@ export class SessionAuth extends SessionCookieProvider<UtilisateurConnecte> {
     const { generation, societeId } = donneesDe(session);
     if (!compte?.actif || compte.generation !== generation) return null;
 
-    const { id, email, nom, administrateur, sensible } = compte;
+    const { id, email, nom, administrateur } = compte;
     const codeConfigure = compte.codeTelephone?.confirme ?? false;
     const societes = compte.appartenances.map(({ societe }) => societe);
+    const roles = rolesDe(compte.appartenances);
+    // R11 : même si la colonne n'a pas suivi le rôle.
+    const sensible = compte.sensible || rendSensible(roles);
+    const etape = etapeDe({ sensible, codeConfigure }, session.mfa);
+    // R12 : relue à chaque fois, une société retirée n'est plus active.
+    const societeActive =
+      societes.length === 1
+        ? societes[0]
+        : (societes.find((s) => s.id === societeId) ?? null);
     return {
       id,
       email,
       nom,
       administrateur,
       sensible,
-      etape: etapeDe({ sensible, codeConfigure }, session.mfa),
+      etape,
       societes,
-      // R12 : relue à chaque fois, une société retirée n'est plus active.
-      societeActive:
-        societes.length === 1
-          ? societes[0]
-          : (societes.find((s) => s.id === societeId) ?? null),
+      societeActive,
+      roles,
+      droits:
+        etape === 'connecte' && societeActive
+          ? droitsDe(roles, societeActive.code)
+          : [],
     };
   }
 

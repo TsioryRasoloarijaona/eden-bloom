@@ -11,6 +11,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
+import { rendSensible, rolesDe } from '../droits/droits.js';
 import type { CodeSociete } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Activation, Connexion } from './connexion.schemas.js';
@@ -49,7 +50,15 @@ export class ConnexionService {
   ): Promise<Etape> {
     const compte = await this.prisma.utilisateur.findUnique({
       where: { email },
-      include: { codeTelephone: true },
+      include: {
+        codeTelephone: true,
+        appartenances: {
+          select: {
+            societe: { select: { code: true } },
+            roles: { select: { role: true } },
+          },
+        },
+      },
     });
     // Toujours vérifié, même sans compte : la durée ne révèle rien (R9).
     const bon = await this.mots.verify(motDePasse, compte?.motDePasseHache);
@@ -64,7 +73,9 @@ export class ConnexionService {
     });
     return etapeDe(
       {
-        sensible: compte.sensible,
+        // Même règle que SessionAuth.
+        sensible:
+          compte.sensible || rendSensible(rolesDe(compte.appartenances)),
         codeConfigure: compte.codeTelephone?.confirme ?? false,
       },
       session.mfa,

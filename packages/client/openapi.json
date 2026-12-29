@@ -331,6 +331,19 @@
                         "EB",
                         "VX"
                       ]
+                    },
+                    "droits": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "liberer-lot",
+                          "prix-client",
+                          "prix-intersocietes",
+                          "prix-producteur",
+                          "vue-consolidee"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -341,7 +354,8 @@
                     "sensible",
                     "etape",
                     "societes",
-                    "societeActive"
+                    "societeActive",
+                    "droits"
                   ],
                   "additionalProperties": false
                 }
@@ -446,6 +460,19 @@
                         "EB",
                         "VX"
                       ]
+                    },
+                    "droits": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "liberer-lot",
+                          "prix-client",
+                          "prix-intersocietes",
+                          "prix-producteur",
+                          "vue-consolidee"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -456,7 +483,8 @@
                     "sensible",
                     "etape",
                     "societes",
-                    "societeActive"
+                    "societeActive",
+                    "droits"
                   ],
                   "additionalProperties": false
                 }
@@ -688,6 +716,38 @@
                           ]
                         }
                       },
+                      "roles": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "societe": {
+                              "type": "string",
+                              "enum": [
+                                "EB",
+                                "VX"
+                              ]
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "achats",
+                                "commercial",
+                                "direction",
+                                "finance",
+                                "logistique",
+                                "qualite",
+                                "station"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "societe",
+                            "role"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
                       "version": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -703,6 +763,7 @@
                       "sensible",
                       "codeConfigure",
                       "societes",
+                      "roles",
                       "version"
                     ],
                     "additionalProperties": false
@@ -760,6 +821,37 @@
                   },
                   "sensible": {
                     "type": "boolean"
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "societe": {
+                          "type": "string",
+                          "enum": [
+                            "EB",
+                            "VX"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "achats",
+                            "commercial",
+                            "direction",
+                            "finance",
+                            "logistique",
+                            "qualite",
+                            "station"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "societe",
+                        "role"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -825,6 +917,38 @@
                             ]
                           }
                         },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "societe": {
+                                "type": "string",
+                                "enum": [
+                                  "EB",
+                                  "VX"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "achats",
+                                  "commercial",
+                                  "direction",
+                                  "finance",
+                                  "logistique",
+                                  "qualite",
+                                  "station"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "societe",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "version": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -840,6 +964,7 @@
                         "sensible",
                         "codeConfigure",
                         "societes",
+                        "roles",
                         "version"
                       ],
                       "additionalProperties": false
@@ -929,6 +1054,38 @@
                         ]
                       }
                     },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "societe": {
+                            "type": "string",
+                            "enum": [
+                              "EB",
+                              "VX"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "achats",
+                              "commercial",
+                              "direction",
+                              "finance",
+                              "logistique",
+                              "qualite",
+                              "station"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "societe",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -944,6 +1101,7 @@
                     "sensible",
                     "codeConfigure",
                     "societes",
+                    "roles",
                     "version"
                   ],
                   "additionalProperties": false
@@ -1015,6 +1173,37 @@
                   "sensible": {
                     "type": "boolean"
                   },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "societe": {
+                          "type": "string",
+                          "enum": [
+                            "EB",
+                            "VX"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "achats",
+                            "commercial",
+                            "direction",
+                            "finance",
+                            "logistique",
+                            "qualite",
+                            "station"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "societe",
+                        "role"
+                      ]
+                    }
+                  },
                   "actif": {
                     "type": "boolean"
                   },
@@ -1073,6 +1262,38 @@
                         ]
                       }
                     },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "societe": {
+                            "type": "string",
+                            "enum": [
+                              "EB",
+                              "VX"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "achats",
+                              "commercial",
+                              "direction",
+                              "finance",
+                              "logistique",
+                              "qualite",
+                              "station"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "societe",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -1088,6 +1309,7 @@
                     "sensible",
                     "codeConfigure",
                     "societes",
+                    "roles",
                     "version"
                   ],
                   "additionalProperties": false

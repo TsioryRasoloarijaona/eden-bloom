@@ -16,6 +16,19 @@ enum CodeSociete {
   @@map("code_societe")
 }
 
+/// Par ordre alphabétique : c'est l'ordre de tri de l'API.
+enum Role {
+  achats
+  commercial
+  direction
+  finance
+  logistique
+  qualite
+  station
+
+  @@map("role")
+}
+
 /// Second facteur d'une session, tel que le nomme @nestjs/authentication.
 enum EtatMfa {
   pending
@@ -77,6 +90,7 @@ model Utilisateur {
   societesModifiees      Societe[]      @relation("SocieteModifieePar")
   appartenancesCreees    Appartenance[] @relation("AppartenanceCreePar")
   appartenancesModifiees Appartenance[] @relation("AppartenanceModifieePar")
+  rolesAttribues         RoleAttribue[]
 
   @@map("utilisateur")
 }
@@ -94,8 +108,25 @@ model Appartenance {
   modifiePar    Utilisateur? @relation("AppartenanceModifieePar", fields: [modifieParId], references: [id], onDelete: Restrict)
   modifieParId  String?      @map("modifie_par_id") @db.Uuid
 
+  roles RoleAttribue[]
+
   @@unique([utilisateurId, societeId])
   @@map("appartenance")
+}
+
+/// Un rôle dans une société. Il se donne ou se retire, il ne se modifie pas.
+model RoleAttribue {
+  id             String       @id @default(uuid()) @db.Uuid
+  /// Retirer une société retire ses rôles.
+  appartenance   Appartenance @relation(fields: [appartenanceId], references: [id], onDelete: Cascade)
+  appartenanceId String       @map("appartenance_id") @db.Uuid
+  role           Role
+  creeLe         DateTime     @default(now()) @map("cree_le") @db.Timestamptz(3)
+  creePar        Utilisateur? @relation(fields: [creeParId], references: [id], onDelete: Restrict)
+  creeParId      String?      @map("cree_par_id") @db.Uuid
+
+  @@unique([appartenanceId, role])
+  @@map("role_attribue")
 }
 
 model Session {

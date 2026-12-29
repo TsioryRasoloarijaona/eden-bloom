@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -7,6 +8,11 @@ import {
 import { lireConfig } from '../config.js';
 import { fermerSessions } from '../connexion/fermer-sessions.js';
 import { empreinte, nouveauJeton } from '../connexion/jeton.js';
+import {
+  type RoleDansSociete,
+  rendSensible,
+  rolesDe,
+} from '../droits/droits.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -28,7 +34,10 @@ const CHAMPS = {
   version: true,
   codeTelephone: { select: { confirme: true } },
   appartenances: {
-    select: { societe: { select: { code: true } } },
+    select: {
+      societe: { select: { code: true } },
+      roles: { select: { role: true }, orderBy: { role: 'asc' } },
+    },
     orderBy: { societe: { code: 'asc' } },
   },
 } satisfies Prisma.UtilisateurSelect;
@@ -53,21 +62,24 @@ export class UtilisateursService {
 
   /** auteurId est absent pour la commande admin:creer. */
   async creer(
-    { societes, ...champs }: Creation,
+    { societes, roles = [], ...champs }: Creation,
     auteurId: string | null,
   ): Promise<Lien & { utilisateur: FicheUtilisateur }> {
+    refuserSocieteAbsente(roles, societes);
     return refuserEmailPris(() =>
       this.prisma.$transaction(async (tx) => {
         if (auteurId) await this.verrouiller(tx, auteurId);
         const { id } = await tx.utilisateur.create({
           data: {
             ...champs,
-            sensible: champs.sensible || champs.administrateur, // R7
+            sensible:
+              champs.sensible || champs.administrateur || rendSensible(roles),
             creeParId: auteurId,
             modifieParId: auteurId,
           },
         });
         await this.rattacher(tx, id, societes, auteurId);
+        await this.attribuer(tx, id, roles, auteurId);
         const lien = await this.creerLien(tx, id);
         return { utilisateur: await this.fiche(tx, id), ...lien };
       }),
@@ -76,14 +88,13 @@ export class UtilisateursService {
 
   async modifier(
     id: string,
-    { version, societes, ...champs }: Modification,
+    { version, societes, roles, ...champs }: Modification,
     auteurId: string,
   ): Promise<FicheUtilisateur> {
     return refuserEmailPris(() =>
       this.prisma.$transaction(async (tx) => {
         await this.verrouiller(tx, auteurId, id);
-        const avant = await tx.utilisateur.findUnique({ where: { id } });
-        if (!avant) throw new NotFoundException('Compte introuvable.');
+        const avant = await this.fiche(tx, id); // 404
         if (avant.version !== version) {
           throw new ConflictException(
             'Ce compte a été modifié entre-temps. Rechargez la fiche.',
@@ -92,13 +103,16 @@ export class UtilisateursService {
         const actif = champs.actif ?? avant.actif;
         const administrateur = champs.administrateur ?? avant.administrateur;
         const sensible = champs.sensible ?? avant.sensible;
+        const societesApres = societes ?? avant.societes;
+        const rolesApres = roles ?? rolesGardes(avant.roles, societesApres);
+        refuserSocieteAbsente(rolesApres, societesApres);
         if (!(actif && administrateur)) await this.garderUnAdmin(tx, id);
 
         await tx.utilisateur.update({
           where: { id },
           data: {
             ...champs,
-            sensible: sensible || administrateur, // R7
+            sensible: sensible || administrateur || rendSensible(rolesApres),
             version: { increment: 1 },
             modifieParId: auteurId,
           },
@@ -111,6 +125,9 @@ export class UtilisateursService {
             },
           });
           await this.rattacher(tx, id, societes, auteurId);
+        }
+        if (societes || roles) {
+          await this.attribuer(tx, id, rolesApres, auteurId);
         }
         if (avant.actif && !actif) {
           await fermerSessions(tx, id); // R10
@@ -205,6 +222,35 @@ export class UtilisateursService {
     });
   }
 
+  /** Donne exactement ces rôles ; ceux qui restent gardent leur date et leur auteur. */
+  private async attribuer(
+    tx: Prisma.TransactionClient,
+    utilisateurId: string,
+    roles: RoleDansSociete[],
+    auteurId: string | null,
+  ) {
+    const appartenances = await tx.appartenance.findMany({
+      where: { utilisateurId },
+      select: { id: true, societe: { select: { code: true } } },
+    });
+    for (const { id: appartenanceId, societe } of appartenances) {
+      const voulus = roles
+        .filter((r) => r.societe === societe.code)
+        .map(({ role }) => role);
+      await tx.roleAttribue.deleteMany({
+        where: { appartenanceId, role: { notIn: voulus } },
+      });
+      await tx.roleAttribue.createMany({
+        data: voulus.map((role) => ({
+          appartenanceId,
+          role,
+          creeParId: auteurId,
+        })),
+        skipDuplicates: true, // ceux qui restent
+      });
+    }
+  }
+
   /** Remplace le lien précédent (R5). Seule l'empreinte du jeton va en base. */
   private async creerLien(
     tx: Prisma.TransactionClient,
@@ -248,7 +294,30 @@ function versFiche({
     ...compte,
     codeConfigure: codeTelephone?.confirme ?? false,
     societes: appartenances.map(({ societe }) => societe.code),
+    roles: rolesDe(appartenances),
   };
+}
+
+/** Une société retirée emporte ses rôles, et la direction avec eux (R3). */
+function rolesGardes(
+  roles: RoleDansSociete[],
+  societes: Creation['societes'],
+): RoleDansSociete[] {
+  const restants = roles.filter((r) => societes.includes(r.societe));
+  return restants.length === roles.length
+    ? restants
+    : restants.filter(({ role }) => role !== 'direction');
+}
+
+function refuserSocieteAbsente(
+  roles: RoleDansSociete[],
+  societes: Creation['societes'],
+) {
+  if (roles.some((r) => !societes.includes(r.societe))) {
+    throw new BadRequestException(
+      'Un rôle vise une société absente du compte.',
+    );
+  }
 }
 
 /** L'unicité vient de la base : une vérification préalable laisserait passer deux créations simultanées. */

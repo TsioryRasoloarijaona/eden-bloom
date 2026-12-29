@@ -12,7 +12,8 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { SansCodeConfigure } from './acces.guard.js';
+import { droitsDe } from '../droits/droits.js';
+import { Connecte, SansCodeConfigure } from './acces.guard.js';
 import {
   type ChoixSociete,
   choixSocieteSchema,
@@ -26,6 +27,7 @@ import {
 import { ConnexionService } from './connexion.service.js';
 import type { UtilisateurConnecte } from './session-auth.provider.js';
 
+@Connecte(true)
 @Controller('moi')
 @ApiUnauthorizedResponse()
 export class MoiController {
@@ -48,7 +50,11 @@ export class MoiController {
     @Body({ schema: choixSocieteSchema }) { code }: ChoixSociete,
   ): Promise<Moi> {
     await this.connexion.choisirSociete(utilisateur, session.id, code);
-    return { ...versMoi(utilisateur), societeActive: code };
+    return {
+      ...versMoi(utilisateur),
+      societeActive: code,
+      droits: droitsDe(utilisateur.roles, code),
+    };
   }
 
   @SansCodeConfigure(true)
@@ -89,5 +95,6 @@ function versMoi(utilisateur: UtilisateurConnecte): Moi {
     etape,
     societes: utilisateur.societes.map((s) => ({ code: s.code, nom: s.nom })),
     societeActive: utilisateur.societeActive?.code ?? null,
+    droits: utilisateur.droits,
   };
 }

@@ -451,6 +451,7 @@ export interface operations {
                         }[];
                         /** @enum {string|null} */
                         societeActive: "EB" | "VX" | null;
+                        droits: ("liberer-lot" | "prix-client" | "prix-intersocietes" | "prix-producteur" | "vue-consolidee")[];
                     };
                 };
             };
@@ -499,6 +500,7 @@ export interface operations {
                         }[];
                         /** @enum {string|null} */
                         societeActive: "EB" | "VX" | null;
+                        droits: ("liberer-lot" | "prix-client" | "prix-intersocietes" | "prix-producteur" | "vue-consolidee")[];
                     };
                 };
             };
@@ -664,6 +666,12 @@ export interface operations {
                         sensible: boolean;
                         codeConfigure: boolean;
                         societes: ("EB" | "VX")[];
+                        roles: {
+                            /** @enum {string} */
+                            societe: "EB" | "VX";
+                            /** @enum {string} */
+                            role: "achats" | "commercial" | "direction" | "finance" | "logistique" | "qualite" | "station";
+                        }[];
                         version: number;
                     }[];
                 };
@@ -698,6 +706,12 @@ export interface operations {
                     societes: ("EB" | "VX")[];
                     administrateur: boolean;
                     sensible: boolean;
+                    roles?: {
+                        /** @enum {string} */
+                        societe: "EB" | "VX";
+                        /** @enum {string} */
+                        role: "achats" | "commercial" | "direction" | "finance" | "logistique" | "qualite" | "station";
+                    }[];
                 };
             };
         };
@@ -721,6 +735,12 @@ export interface operations {
                             sensible: boolean;
                             codeConfigure: boolean;
                             societes: ("EB" | "VX")[];
+                            roles: {
+                                /** @enum {string} */
+                                societe: "EB" | "VX";
+                                /** @enum {string} */
+                                role: "achats" | "commercial" | "direction" | "finance" | "logistique" | "qualite" | "station";
+                            }[];
                             version: number;
                         };
                     };
@@ -778,6 +798,12 @@ export interface operations {
                         sensible: boolean;
                         codeConfigure: boolean;
                         societes: ("EB" | "VX")[];
+                        roles: {
+                            /** @enum {string} */
+                            societe: "EB" | "VX";
+                            /** @enum {string} */
+                            role: "achats" | "commercial" | "direction" | "finance" | "logistique" | "qualite" | "station";
+                        }[];
                         version: number;
                     };
                 };
@@ -820,6 +846,12 @@ export interface operations {
                     societes?: ("EB" | "VX")[];
                     administrateur?: boolean;
                     sensible?: boolean;
+                    roles?: {
+                        /** @enum {string} */
+                        societe: "EB" | "VX";
+                        /** @enum {string} */
+                        role: "achats" | "commercial" | "direction" | "finance" | "logistique" | "qualite" | "station";
+                    }[];
                     actif?: boolean;
                     version: number;
                 };
@@ -841,6 +873,12 @@ export interface operations {
                         sensible: boolean;
                         codeConfigure: boolean;
                         societes: ("EB" | "VX")[];
+                        roles: {
+                            /** @enum {string} */
+                            societe: "EB" | "VX";
+                            /** @enum {string} */
+                            role: "achats" | "commercial" | "direction" | "finance" | "logistique" | "qualite" | "station";
+                        }[];
                         version: number;
                     };
                 };
