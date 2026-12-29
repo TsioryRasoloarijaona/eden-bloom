@@ -42,7 +42,7 @@ UUID, dates et auteur sur les trois premières (ARC-02).
 `pnpm admin:creer <e-mail> <nom>` crée le premier administrateur et affiche son lien.
 
 ## Écrans (ordinateur et téléphone)
-Connexion ; code à 6 chiffres ; activation du compte ; configuration du code (QR et codes de secours) ; choix de la société ;
+Connexion ; code ; activation ; configuration du code (QR et codes de secours) ; choix de la société ;
 accueil provisoire ; liste et fiche des utilisateurs.
 
 ## Technique
@@ -78,9 +78,9 @@ accueil provisoire ; liste et fiche des utilisateurs.
 | `POST /utilisateurs/:id/reinitialiser-code` | 204 |
 
 - Saisie invalide : 400. Identifiant inconnu : 404. À l'étape `configurer-code`, seuls `/moi`, `/moi/code…` et `/deconnexion` répondent ; le reste, 403.
-- Lien : `<WEB_ORIGIN>/activation#jeton=…` (`#` : absent des journaux).
+- Lien : `<WEB_ORIGIN>/activation#jeton=…`.
 - `CLE_CHIFFREMENT` : 32 octets en base64, lue par `lireConfig` sous le nom `cleChiffrement`.
 - `societeActive` : le code. `pays` : `MA`, `ES`. `GET /moi` à l'étape `code` : 401.
-- R9 compte par e-mail **et** adresse réseau, pour ne pas bloquer tout un bureau.
+- R9 compte par e-mail **et** adresse réseau.
 - `admin:creer` : deux sociétés ; possible même s'il existe déjà un administrateur (secours).
 - Pages : `/connexion`, `/activation`, `/code`, `/societe`, `/`, `/utilisateurs`, `/utilisateurs/:id`.
