@@ -15,7 +15,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { SansCodeConfigure } from './acces.guard.js';
+import { Connecte, SansCodeConfigure } from './acces.guard.js';
 import { AttenteCodeGuard, EnAttente } from './attente-code.guard.js';
 import {
   type Activation,
@@ -73,6 +73,7 @@ export class ConnexionController {
     return this.connexion.activer(corps);
   }
 
+  @Connecte(true)
   @SansCodeConfigure(true)
   @Post('deconnexion')
   @HttpCode(204)

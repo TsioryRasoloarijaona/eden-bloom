@@ -25,6 +25,7 @@ export const moi = (champs: object = {}) => ({
   etape: 'connecte',
   societes: [{ code: 'EB', nom: 'Eden Bloom' }],
   societeActive: 'EB',
+  droits: [],
   ...champs,
 })
 
@@ -42,6 +43,7 @@ export const compte = (champs: object = {}) => ({
   sensible: false,
   codeConfigure: false,
   societes: ['EB'],
+  roles: [],
   version: 3,
   ...champs,
 })

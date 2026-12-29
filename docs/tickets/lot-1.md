@@ -98,7 +98,7 @@ Epic [EBXV-1](https://ayaddeveloppement.atlassian.net/browse/EBXV-1). Copie du 2
 
 **But :** tenir les fiches des lieux et des transporteurs.
 
-**Doit marcher :** plusieurs stations, propres ou sous-traitées, avec zones, chambres froides, capacités et certifications ; transporteur avec flotte, chauffeurs, tarifs et documents.
+**Doit marcher :** plusieurs stations, propres ou sous-traitées, avec zones, chambres froides, capacités et certifications ; transporteur avec flotte, chauffeurs, tarifs et documents. Limite des rôles station et qualité à certains sites, sans accès aux données de site si aucun n'est choisi (SEC-01, reporté de L1-03).
 
 **Cahier :** ORG-04, §3
 

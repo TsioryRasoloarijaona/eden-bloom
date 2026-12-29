@@ -1,7 +1,16 @@
 import { Plus, Search } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate, useRevalidator } from 'react-router'
-import { appeler, client, type Compte, INDISPONIBLE, type Lien as LienActivation, SOCIETES } from '../api.ts'
+import {
+  appeler,
+  client,
+  type Compte,
+  INDISPONIBLE,
+  type Lien as LienActivation,
+  NOMS_ROLES,
+  type Role,
+  SOCIETES,
+} from '../api.ts'
 import type { chargerUtilisateurs } from '../chargements.ts'
 import { Bloc, Bouton, Etat, FOCUS, Lien, PageConnectee, PiedFormulaire } from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
@@ -57,7 +66,7 @@ export default function Utilisateurs() {
         />
       )}
       {/* La clé remet la liste entière : le compte créé y est toujours visible. */}
-      <Liste key={cree?.lien.lienActivation} comptes={comptes} />
+      <Liste key={`liste ${cree?.lien.lienActivation}`} comptes={comptes} />
     </PageConnectee>
   )
 }
@@ -74,15 +83,18 @@ const simplifier = (texte: string) =>
 
 function Liste({ comptes }: { comptes: Compte[] }) {
   const [filtre, setFiltre] = useState<keyof typeof FILTRES>('Tous')
+  const [role, setRole] = useState<Role | ''>('')
   const [recherche, setRecherche] = useState('')
   const champ = useRef<HTMLInputElement>(null)
 
   const visibles = comptes
     .filter((compte) => FILTRES[filtre](compte))
+    .filter(({ roles }) => !role || roles.some((r) => r.role === role))
     .filter(({ nom, email }) => simplifier(`${nom} ${email}`).includes(simplifier(recherche.trim())))
 
   function effacer() {
     setFiltre('Tous')
+    setRole('')
     setRecherche('')
     champ.current?.focus()
   }
@@ -103,6 +115,20 @@ function Liste({ comptes }: { comptes: Compte[] }) {
             </button>
           ))}
         </div>
+        <select
+          name="role"
+          aria-label="Filtrer par rôle"
+          value={role}
+          onChange={(e) => setRole(e.target.value as Role | '')}
+          className={`min-h-11 rounded-md border border-contour bg-white px-3 text-base max-sm:w-full sm:ml-auto md:min-h-10 md:text-[15px] ${FOCUS}`}
+        >
+          <option value="">Tous les rôles</option>
+          {Object.entries(NOMS_ROLES).map(([valeur, nom]) => (
+            <option key={valeur} value={valeur}>
+              {nom}
+            </option>
+          ))}
+        </select>
         <div className="relative w-full sm:w-72">
           <Search aria-hidden size={18} className="pointer-events-none absolute inset-y-0 left-3 my-auto text-second" />
           <input
@@ -133,7 +159,7 @@ function Liste({ comptes }: { comptes: Compte[] }) {
         <table className="w-full text-left max-md:block">
           <thead className="border-b border-bord bg-fond text-[13px] text-second max-md:sr-only">
             <tr>
-              {['Personne', 'Sociétés', 'Droits', 'Accès'].map((titre) => (
+              {['Personne', 'Sociétés', 'Rôles', 'Droits', 'Accès'].map((titre) => (
                 <th key={titre} scope="col" className="px-4 py-2 font-medium">
                   {titre}
                 </th>
@@ -151,9 +177,21 @@ function Liste({ comptes }: { comptes: Compte[] }) {
   )
 }
 
+/** « EB : Achats, Qualité » : une ligne par société ; la direction vaut pour les deux. */
+function lignesDeRoles({ societes, roles }: Compte): string[] {
+  const parSociete = societes.flatMap((code) => {
+    const noms = roles
+      .filter((r) => r.societe === code && r.role !== 'direction')
+      .map((r) => NOMS_ROLES[r.role])
+    return noms.length > 0 ? [`${code} : ${noms.join(', ')}`] : []
+  })
+  return roles.some((r) => r.role === 'direction') ? [NOMS_ROLES.direction, ...parSociete] : parSociete
+}
+
 /** Une ligne de tableau ; sur téléphone, une petite fiche avec ses libellés. */
 function Ligne({ compte }: { compte: Compte }) {
   const droits = compte.administrateur ? 'Administrateur' : compte.sensible ? 'Compte sensible' : ''
+  const roles = lignesDeRoles(compte)
   const cellule =
     'max-md:flex max-md:justify-between max-md:gap-4 max-md:before:text-second max-md:before:content-[attr(data-titre)] max-md:empty:hidden md:px-4 md:py-2.5'
 
@@ -167,6 +205,15 @@ function Ligne({ compte }: { compte: Compte }) {
       </td>
       <td data-titre="Sociétés" className={cellule} translate="no">
         {compte.societes.map((code) => SOCIETES[code]).join(', ')}
+      </td>
+      <td data-titre="Rôles" className={cellule}>
+        {roles.length > 0 && (
+          <div className="max-md:text-right">
+            {roles.map((ligne) => (
+              <p key={ligne}>{ligne}</p>
+            ))}
+          </div>
+        )}
       </td>
       <td data-titre="Droits" className={cellule}>
         {droits}
@@ -193,14 +240,15 @@ function NouveauCompte({
 
   function creer(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault()
-    const body = lireCompte(evenement.currentTarget)
+    const { roles, ...saisie } = lireCompte(evenement.currentTarget)
+    const body = roles.length > 0 ? { ...saisie, roles } : saisie
     void envoyer(async () => {
       if (body.societes.length === 0) return AUCUNE_SOCIETE
       const { statut, data } = await appeler(client.POST('/utilisateurs', { body }))
       if (data) return reussir(data.utilisateur.nom, data)
       if (statut === 401) return naviguer('/connexion')
       if (statut === 409) return 'Cet e-mail a déjà un compte.'
-      if (statut === 400) return 'Saisie refusée. Vérifiez le nom et l’e-mail.'
+      if (statut === 400) return 'Saisie refusée. Vérifiez le nom, l’e-mail et les rôles.'
       return statut === 403 ? 'Cette action est réservée aux administrateurs.' : INDISPONIBLE
     })
   }

@@ -38,7 +38,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     if (statut === 401) return naviguer('/connexion')
     if (statut === 403) return 'Cette action est réservée aux administrateurs.'
     if (statut === 404) return 'Ce compte n’existe plus.'
-    if (statut === 400) return 'Saisie refusée. Vérifiez le nom et l’e-mail.'
+    if (statut === 400) return 'Saisie refusée. Vérifiez le nom, l’e-mail et les rôles.'
     return INDISPONIBLE
   }
 
@@ -70,9 +70,9 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     const saisie = lireCompte(evenement.currentTarget)
     void agir('enregistrer', async () => {
       if (saisie.societes.length === 0) return AUCUNE_SOCIETE
-      // Seulement ce qui change ; les sociétés sont toujours dans le même ordre.
+      // Seulement ce qui change.
       const changes = Object.entries(saisie).filter(
-        ([champ, valeur]) => String(valeur) !== String(compte[champ as keyof typeof saisie]),
+        ([champ, valeur]) => comparable(valeur) !== comparable(compte[champ as keyof typeof saisie]),
       )
       if (changes.length === 0) return setSucces('Rien à enregistrer.')
       return modifier(Object.fromEntries(changes))
@@ -160,6 +160,12 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     </PageConnectee>
   )
 }
+
+/** Deux listes égales donnent le même texte, quel que soit leur ordre. */
+const comparable = (valeur: string | boolean | Compte['societes'] | Compte['roles']) =>
+  Array.isArray(valeur)
+    ? valeur.map((v) => (typeof v === 'string' ? v : `${v.societe} ${v.role}`)).toSorted().join()
+    : String(valeur)
 
 const Retour = () => (
   <Lien to="/utilisateurs" className="mb-1">

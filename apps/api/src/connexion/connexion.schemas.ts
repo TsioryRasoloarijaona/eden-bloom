@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DROITS } from '../droits/droits.js';
 import { CodeSociete } from '../generated/prisma/enums.js';
 import { etapeSchema } from './etape.js';
 
@@ -44,6 +45,8 @@ export const moiReponse = z.object({
   etape: etapeSchema,
   societes: z.array(z.object({ code: codeSocieteSchema, nom: z.string() })),
   societeActive: codeSocieteSchema.nullable(),
+  /** Dans la société active. */
+  droits: z.array(z.enum(DROITS)),
 });
 export type Moi = z.infer<typeof moiReponse>;
 

@@ -49,6 +49,7 @@ describe('Comptes', () => {
       administrateur: false,
       sensible: true,
       codeConfigure: false,
+      roles: [],
       version: expect.any(Number),
     });
     expect(societes.toSorted()).toEqual(['EB', 'VX']);
