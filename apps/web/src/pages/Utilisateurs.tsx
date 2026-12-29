@@ -63,7 +63,7 @@ export default function Utilisateurs() {
 }
 
 const FILTRES = {
-  Tous: () => true,
+  Tous: (_compte: Compte) => true,
   Actifs: (compte: Compte) => compte.actif,
   Désactivés: (compte: Compte) => !compte.actif,
 }
@@ -78,7 +78,7 @@ function Liste({ comptes }: { comptes: Compte[] }) {
   const champ = useRef<HTMLInputElement>(null)
 
   const visibles = comptes
-    .filter(FILTRES[filtre])
+    .filter((compte) => FILTRES[filtre](compte))
     .filter(({ nom, email }) => simplifier(`${nom} ${email}`).includes(simplifier(recherche.trim())))
 
   function effacer() {
@@ -99,7 +99,7 @@ function Liste({ comptes }: { comptes: Compte[] }) {
               onClick={() => setFiltre(nom)}
               className={`min-h-11 rounded-md px-3 text-second tabular-nums hover:bg-survol aria-pressed:bg-action-pale aria-pressed:font-semibold aria-pressed:text-action-fort md:min-h-10 ${FOCUS}`}
             >
-              {nom} {comptes.filter(FILTRES[nom]).length}
+              {nom} {comptes.filter((compte) => FILTRES[nom](compte)).length}
             </button>
           ))}
         </div>
