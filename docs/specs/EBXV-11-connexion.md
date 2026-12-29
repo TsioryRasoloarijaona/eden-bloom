@@ -21,7 +21,7 @@ _Validée le 28/12/2026._
 | R10 | Désactiver un compte, changer son mot de passe ou réinitialiser son code ferme aussitôt toutes ses sessions. Un compte ne se supprime pas. | SEC-01, ORG-03 |
 | R11 | Session fermée après 8 h sans activité et, dans tous les cas, après 7 jours. | proposé |
 | R12 | Une personne des deux sociétés choisit sa société active et peut en changer. Le serveur refuse une société qui n'est pas la sienne. | SEC-01 |
-| R13 | Il reste toujours au moins un administrateur actif. | proposé |
+| R13 | Il reste toujours au moins un administrateur actif et déjà activé. | proposé |
 
 ## Tables
 - `societe` : code (`EB`, `VX`), nom, pays, fuseau horaire.
@@ -48,13 +48,12 @@ accueil provisoire ; liste et fiche des utilisateurs.
 ## Technique
 - Paquet officiel `@nestjs/authentication` : cookie inaccessible au JavaScript, session en base (donc révocable), code TOTP.
 - `@nestjs/throttler` pour R9 ; `qrcode` et `react-router` pour le web.
-- Nouveau secret `CLE_CHIFFREMENT` dans `.env`, contrôlé au démarrage.
-- Web et API devront être sur le même domaine en production (`erp.…` et `api.…`), sinon le cookie est bloqué.
+- En production, web et API sur le même domaine, sinon le cookie est bloqué.
 
 ## Exclu
 - Rôles métier, sites, prix confidentiels : L1-03, qui reliera les rôles aux comptes sensibles.
 - Historique non effaçable : L1-04. Menus et espagnol : L1-09. Envoi des liens par e-mail : L1-10.
-- Accès des chauffeurs et clients (liens de mission) ; identifiants fiscaux des sociétés (L7-01).
+- Accès des chauffeurs et clients (liens de mission).
 
 ## Décisions
 1. Comptes sensibles : administrateurs, direction, finance. Jusqu'aux rôles (L1-03), l'administrateur coche « sensible ».
@@ -81,4 +80,7 @@ accueil provisoire ; liste et fiche des utilisateurs.
 - Saisie invalide : 400. Identifiant inconnu : 404. À l'étape `configurer-code`, seuls `/moi`, `/moi/code…` et `/deconnexion` répondent ; le reste, 403.
 - Lien : `<WEB_ORIGIN>/activation#jeton=…` (`#` : absent des journaux).
 - `CLE_CHIFFREMENT` : 32 octets en base64, lue par `lireConfig` sous le nom `cleChiffrement`.
+- `societeActive` : le code. `pays` : `MA`, `ES`. `GET /moi` à l'étape `code` : 401.
+- R9 compte par e-mail **et** adresse réseau, pour ne pas bloquer tout un bureau.
+- `admin:creer` : deux sociétés ; possible même s'il existe déjà un administrateur (secours).
 - Pages : `/connexion`, `/activation`, `/code`, `/societe`, `/`, `/utilisateurs`, `/utilisateurs/:id`.
