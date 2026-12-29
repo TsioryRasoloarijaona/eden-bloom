@@ -28,7 +28,7 @@ export function Recherche({ moi }: { moi: Moi }) {
   const champ = useRef<HTMLInputElement>(null)
 
   const demande = texte.trim()
-  const active = demande.length >= LONGUEUR_MIN
+  const active = simplifier(demande).length >= LONGUEUR_MIN
 
   useEffect(() => {
     if (!active) return
@@ -69,8 +69,9 @@ export function Recherche({ moi }: { moi: Moi }) {
 
   function auClavier(evenement: KeyboardEvent) {
     if (evenement.key === 'Escape') {
+      evenement.preventDefault() // le navigateur viderait le champ
+      champ.current?.focus() // rouvre la liste : fermer après
       setOuverte(false)
-      champ.current?.focus()
       return
     }
     const liens = [...zone.current!.querySelectorAll('a')]
@@ -114,6 +115,7 @@ export function Recherche({ moi }: { moi: Moi }) {
           placeholder={t.indice}
           value={texte}
           onFocus={() => setOuverte(true)}
+          onClick={() => setOuverte(true)}
           onChange={(e) => {
             setTexte(e.target.value)
             setOuverte(true)
@@ -132,6 +134,7 @@ export function Recherche({ moi }: { moi: Moi }) {
                   <li key={vers}>
                     <Link
                       to={vers}
+                      state={{ focus: true }}
                       onClick={choisir}
                       className={`flex min-h-11 items-center gap-2.5 rounded-sm px-2.5 py-1.5 hover:bg-survol ${FOCUS}`}
                     >

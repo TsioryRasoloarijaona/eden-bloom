@@ -43,29 +43,29 @@ export function suivreCompte(moi: Moi | null) {
 
 let file: Promise<unknown> = Promise.resolve()
 
-/** Rend false si le compte n'a pas pu garder ce choix : l'ancienne langue est revenue. */
-export async function choisirLangue(langue: Langue): Promise<boolean> {
+/** Rend le statut du serveur ; autre que 204, l'ancienne langue est revenue. */
+export async function choisirLangue(langue: Langue): Promise<number> {
   if (!connecte) {
     localStorage.setItem('langue', langue)
     duCompte = null
     actualiser()
-    return true
+    return 204
   }
   enRoute = langue
   actualiser()
   // L'un après l'autre : le serveur garde bien le dernier choix.
   const envoi = file.then(() => appeler(client.PUT('/moi/langue', { body: { langue } })))
   file = envoi
-  const garde = (await envoi).statut === 204
-  if (garde) {
+  const { statut } = await envoi
+  if (statut === 204) {
     duCompte = langue
     // Pour la page de connexion, où le compte n'est pas encore connu.
     localStorage.setItem('langue', langue)
   }
-  if (file !== envoi) return true
+  if (file !== envoi) return statut === 401 ? statut : 204
   enRoute = undefined
   actualiser()
-  return garde
+  return statut
 }
 
 const abonner = (prevenir: () => void) => {

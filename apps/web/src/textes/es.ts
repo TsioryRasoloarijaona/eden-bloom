@@ -52,7 +52,7 @@ export const es: Textes = {
     indisponible: 'Servicio no disponible. Vuelva a intentarlo en unos instantes.',
     tropDEssais: 'Demasiados intentos. Espere 15 minutos antes de volver a intentarlo.',
     champObligatoire: 'Este campo es obligatorio.',
-    emailIncomplet: 'Escriba un correo electrónico completo, como nom@societe.com.',
+    emailIncomplet: 'Escriba un correo electrónico completo, como nombre@empresa.com.',
     champInvalide: 'Revise este campo.',
     langue: 'No se ha podido guardar el idioma. Vuelva a intentarlo en unos instantes.',
     identifiants: 'Correo electrónico o contraseña incorrectos.',

@@ -1,6 +1,6 @@
 import { ChevronsUpDown, Menu, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { type Moi, SOCIETES } from './api.ts'
 import { ChoixLangue } from './ChoixLangue.tsx'
 import { Alerte, Bouton, BoutonDeconnexion, FOCUS, Sigle } from './composants.tsx'
@@ -129,6 +129,12 @@ export function PageConnectee({
   // Sur téléphone et tablette, le menu se replie ; sur ordinateur, il est toujours là.
   const repli = ouvert ? '' : 'max-lg:hidden'
   const menu = useRef<HTMLButtonElement>(null)
+  const { key, state } = useLocation()
+
+  // Après un résultat de recherche, le lien suivi a disparu : le focus passe au contenu.
+  useEffect(() => {
+    if (state?.focus) contenu.current?.focus()
+  }, [key, state])
 
   useEffect(() => {
     if (!ouvert) return

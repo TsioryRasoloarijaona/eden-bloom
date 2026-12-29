@@ -165,11 +165,11 @@ export class ConnexionService {
     });
   }
 
-  /** R6. Sans toucher à la version : la fiche ouverte par un administrateur reste valable. */
+  /** R6. Une préférence : ni la version du compte ni l'auteur de sa dernière modification ne changent. */
   async choisirLangue(id: string, langue: Langue): Promise<void> {
     await this.prisma.utilisateur.update({
       where: { id },
-      data: { langue, modifieParId: id },
+      data: { langue },
     });
   }
 

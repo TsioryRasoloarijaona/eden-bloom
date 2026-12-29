@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Alerte, FOCUS } from './composants.tsx'
 import { choisirLangue, type Langue, useLangue, useTextes } from './langue.ts'
 
@@ -7,11 +8,14 @@ const NOMS: Record<Langue, string> = { fr: 'Français', es: 'Español' }
 export function ChoixLangue() {
   const { commun, erreurs } = useTextes()
   const actuelle = useLangue()
+  const naviguer = useNavigate()
   const [echec, setEchec] = useState(false)
 
   async function choisir(langue: Langue) {
     setEchec(false)
-    setEchec(!(await choisirLangue(langue)))
+    const statut = await choisirLangue(langue)
+    if (statut === 401) return naviguer('/connexion')
+    setEchec(statut !== 204)
   }
 
   return (
