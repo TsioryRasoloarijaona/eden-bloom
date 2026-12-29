@@ -4,7 +4,7 @@ import {
   emailSchema,
   texteSchema,
 } from '../connexion/connexion.schemas.js';
-import { roleExiste } from '../droits/droits.js';
+import { cumulInterdit, roleExiste } from '../droits/droits.js';
 import { CodeSociete, Role } from '../generated/prisma/enums.js';
 
 export const idSchema = z.uuid();
@@ -21,7 +21,7 @@ const roleSchema = z.object({
   role: z.enum(Role),
 });
 
-/** R2, R3. Le service vérifie en plus que le compte appartient à ces sociétés. */
+/** R2, R3, R12. Le service vérifie en plus que le compte appartient à ces sociétés. */
 const rolesSchema = z
   .array(
     roleSchema.refine(
@@ -37,7 +37,11 @@ const rolesSchema = z
   .refine((roles) => {
     const { length } = roles.filter(({ role }) => role === 'direction');
     return length === 0 || length === Object.keys(CodeSociete).length;
-  }, 'la direction se donne dans les deux sociétés');
+  }, 'la direction se donne dans les deux sociétés')
+  .refine(
+    (roles) => !cumulInterdit(roles),
+    'direction et qualité ne se cumulent pas',
+  );
 
 const champs = z.object({
   email: emailSchema,

@@ -49,13 +49,20 @@ const directionComplete = (roles: readonly RoleDansSociete[]): boolean =>
     roles.some((r) => r.societe === societe && r.role === 'direction'),
   );
 
+/** R12 : la direction ne contourne pas la qualité. */
+export const cumulInterdit = (roles: readonly RoleDansSociete[]): boolean =>
+  roles.some(({ role }) => role === 'direction') &&
+  roles.some(({ role }) => role === 'qualite');
+
 /** Les droits dans cette société, triés (R1, R5). */
 export function droitsDe(
   roles: readonly RoleDansSociete[],
   societe: CodeSociete,
 ): Droit[] {
+  const cumul = cumulInterdit(roles); // possible seulement si écrit en base
   const droits = roles
     .filter((r) => r.societe === societe)
+    .filter((r) => r.role !== 'qualite' || !cumul)
     .filter((r) => r.role !== 'direction' || directionComplete(roles))
     .flatMap(({ role }) => ROLES[societe][role] ?? []);
   return [...new Set(droits)].toSorted();

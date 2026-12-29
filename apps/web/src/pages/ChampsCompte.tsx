@@ -15,6 +15,7 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
   const [roles, setRoles] = useState<RoleDansSociete[]>(compte?.roles ?? [])
   const sensibleImpose = administrateur || rendSensible(roles)
   const direction = roles.some(({ role }) => role === 'direction')
+  const qualite = roles.some(({ role }) => role === 'qualite')
 
   function cocherSociete(code: CodeSociete, coche: boolean) {
     setSocietes(coche ? [...societes, code] : societes.filter((s) => s !== code))
@@ -76,10 +77,18 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
                         name={`roles-${code}`}
                         value={role}
                         checked={roles.some((r) => r.societe === code && r.role === role)}
+                        // Déjà cochée, elle doit pouvoir se décocher.
+                        disabled={role === 'qualite' && direction && !qualite}
+                        aria-describedby={role === 'qualite' && direction ? 'qualite-aide' : undefined}
                         onChange={(e) => cocherRole(code, role, e.target.checked)}
                       />
                     ))}
                   </div>
+                  {code === 'EB' && direction && (
+                    <p id="qualite-aide" className="text-sm text-second">
+                      « Qualité » ne se cumule pas avec « Direction ».
+                    </p>
+                  )}
                 </fieldset>
               )}
             </div>
@@ -91,11 +100,13 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
             libelle={NOMS_ROLES.direction}
             name="direction"
             checked={direction}
+            disabled={qualite && !direction}
             onChange={(e) => cocherDirection(e.target.checked)}
             aria-describedby="direction-aide"
           />
           <p id="direction-aide" className="text-sm text-second">
             Lit tout dans les deux sociétés, sans rien modifier.
+            {qualite && ' Ne se cumule pas avec « Qualité ».'}
           </p>
         </fieldset>
         <fieldset>
