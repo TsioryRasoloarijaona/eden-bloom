@@ -75,7 +75,8 @@ Commandes, lots, factures n'existent pas encore : chaque module ajoutera sa sort
 - `src/droits/menus.ts` : `menusDe(roles, societe)`.
 - `PUT /moi/langue` : 204. En cas d'échec, l'ancienne langue revient, avec un message.
 - Langue affichée : compte, sinon `localStorage.langue`, sinon navigateur, sinon français ; `<html lang>` suit.
-- Champ « Recherche globale » (« Búsqueda global ») ; `%` et `_` sont cherchés tels quels. `sorte: 'utilisateur'` : titre = nom,
+- Champ « Recherche globale » (« Búsqueda global ») ; `%` et `_` sont cherchés tels quels. Espaces du début et de la fin retirés avant de
+  compter ; cherche n'importe où dans le nom ou l'e-mail, comptes désactivés compris, trié par nom puis e-mail. `sorte: 'utilisateur'` : titre = nom,
   détail = e-mail, ouvre `/utilisateurs/<id>`.
 - `apps/web/src/FicheDossier.tsx` : `<FicheDossier moi titre onglets />`, `onglets = {resume, lignes, chronologie, pieces, anomalies,
   marge, reglements}` (contenu de chacun) ; adresse `?onglet=marge`. Onglet inconnu ou interdit : Résumé.

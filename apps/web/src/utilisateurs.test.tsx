@@ -67,7 +67,7 @@ describe('R4 - accès aux écrans des comptes', () => {
 
     fauxServeur({ 'GET /moi': [200, moi()] })
     await ouvrir('/')
-    await screen.findByText(/Amina Fictive/)
+    await screen.findAllByText(/Amina Fictive/)
     expect(actions(/utilisateurs/i)).toEqual([])
   })
 
@@ -91,7 +91,7 @@ describe('R4 - accès aux écrans des comptes', () => {
   it('R10 - session fermée entre-temps : retour à la connexion', async () => {
     const { regles } = serveurAdmin()
     await ouvrir('/')
-    await screen.findByText(/Amina Fictive/)
+    await screen.findAllByText(/Amina Fictive/)
     regles['GET /moi'] = REFUS
     regles['GET /utilisateurs'] = REFUS
     await suivre(/utilisateurs/i)
@@ -239,5 +239,45 @@ describe('Fiche', () => {
     serveurAdmin({ [`GET ${FICHE}`]: [404, { message: 'x' }] })
     await ouvrir(FICHE)
     expect(await screen.findByText(/introuvable|n’existe pas/i)).toBeTruthy()
+  })
+})
+
+describe('EBXV-18 - retour d’une fiche', () => {
+  const noms = () => screen.queryAllByRole('link', { name: /Karim|Lucia/ }).map((l) => l.textContent)
+
+  it.each([
+    ['par le lien « Tous les comptes »', () => suivre(/tous les comptes/i)],
+    ['par le bouton Précédent du navigateur', async () => window.history.back()],
+  ])('la recherche et les filtres sont conservés, %s', async (_cas, revenir) => {
+    const roles = [{ societe: 'EB', role: 'achats' }]
+    serveurAdmin({
+      'GET /utilisateurs': [
+        200,
+        [
+          compte({ roles }),
+          compte({ id: '22222222-2222-4222-8222-222222222222', nom: 'Karim Autre' }),
+          compte({ id: '33333333-3333-4333-8333-333333333333', nom: 'Karim Ancien', roles, actif: false }),
+          compte({ id: '44444444-4444-4444-8444-444444444444', nom: 'Lucia Ficticia', email: 'lucia@erp-essai.test', roles }),
+        ],
+      ],
+    })
+    await ouvrir('/utilisateurs')
+    await cliquer(/^Actifs/)
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Filtrer par rôle' }), {
+      target: { value: 'achats' },
+    })
+    await remplir(/chercher/i, 'karim')
+    await waitFor(() => expect(noms()).toEqual(['Karim Fictif']))
+
+    await suivre(/Karim Fictif/)
+    await attendrePage(FICHE)
+    await screen.findByRole('heading', { level: 1, name: 'Karim Fictif' })
+    await revenir()
+    await attendrePage('/utilisateurs')
+
+    expect((await champs(/chercher/i))[0].value).toBe('karim')
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Filtrer par rôle' }).value).toBe('achats')
+    expect((await bouton(/^Actifs/)).getAttribute('aria-pressed')).toBe('true')
+    expect(noms()).toEqual(['Karim Fictif'])
   })
 })

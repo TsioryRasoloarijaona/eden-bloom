@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { configure, fireEvent, screen, waitFor } from '@testing-library/react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { expect, vi } from 'vitest'
@@ -7,6 +7,7 @@ import { expect, vi } from 'vitest'
 
 // Le premier import de la page (routeur, QR) peut être lent.
 vi.setConfig({ testTimeout: 20_000 })
+configure({ asyncUtilTimeout: 3_000 })
 
 export const API = 'http://localhost:3100'
 export const ID = '11111111-1111-4111-8111-111111111111'
@@ -14,7 +15,9 @@ export const LIEN = 'http://localhost:5180/activation#jeton=jeton-fictif-du-lien
 
 export type Appel = { route: string; corps: unknown; url: string; cookies: RequestCredentials }
 type Reponse = [status: number, corps?: unknown]
-type Regle = Reponse | ((corps: any) => Reponse)
+/** Une règle peut attendre (réponse lente) ou lever une erreur (API injoignable). */
+type Regle = Reponse | ((corps: any, url: URL) => Reponse | Promise<Reponse>)
+export type Regles = Record<string, Regle>
 
 export const moi = (champs: object = {}) => ({
   id: ID,
@@ -26,6 +29,8 @@ export const moi = (champs: object = {}) => ({
   societes: [{ code: 'EB', nom: 'Eden Bloom' }],
   societeActive: 'EB',
   droits: [],
+  langue: null,
+  menus: [],
   ...champs,
 })
 
@@ -51,7 +56,7 @@ export const compte = (champs: object = {}) => ({
 export const REFUS: Reponse = [401, { statusCode: 401, message: 'Refus fictif' }]
 
 /** Répond selon « MÉTHODE /chemin » ; sans règle : 401, comme une API sans session. */
-export function fauxServeur(regles: Record<string, Regle>) {
+export function fauxServeur(regles: Regles) {
   const appels: Appel[] = []
   vi.stubGlobal(
     'fetch',
@@ -59,11 +64,11 @@ export function fauxServeur(regles: Record<string, Regle>) {
       const requete = cible instanceof Request ? cible : new Request(cible, options)
       const texte = await requete.clone().text()
       const corps: unknown = texte ? JSON.parse(texte) : undefined
-      const { pathname } = new URL(requete.url)
-      const route = `${requete.method} ${pathname}`
+      const url = new URL(requete.url)
+      const route = `${requete.method} ${url.pathname}`
       appels.push({ route, corps, url: requete.url, cookies: requete.credentials })
       const regle = regles[route] ?? (route === 'GET /health' ? [200, { statut: 'ok', base: 'ok' }] : REFUS)
-      const [status, reponse] = typeof regle === 'function' ? regle(corps) : regle
+      const [status, reponse] = typeof regle === 'function' ? await regle(corps, url) : regle
       return reponse === undefined
         ? new Response(null, { status })
         : Response.json(reponse, { status })
@@ -88,18 +93,32 @@ vi.mock('react-dom/client', async (importer) => {
   return { ...reel, createRoot, default: { ...reel, createRoot } }
 })
 
+// Un routeur quitté écoute encore « Précédent » : il répondrait à la place de la page du test suivant.
+const ecouteurs: Parameters<typeof window.addEventListener>[] = []
+const ecouter = window.addEventListener.bind(window)
+window.addEventListener = (...args: Parameters<typeof window.addEventListener>) => {
+  if (args[0] === 'popstate') ecouteurs.push(args)
+  ecouter(...args)
+}
+
 /** Ouvre la vraie page à cette adresse, comme un navigateur. */
 export async function ouvrir(chemin: string) {
   window.history.replaceState(null, '', chemin)
   document.body.innerHTML = '<div id="root"></div>'
+  document.documentElement.lang = 'fr' // comme index.html
   vi.resetModules()
   await import('./main.tsx')
 }
 
 export async function fermerPage() {
   await act(async () => racines.splice(0).forEach((racine) => racine.unmount()))
+  ecouteurs.splice(0).forEach((args) => window.removeEventListener(...args))
   document.body.innerHTML = ''
+  localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
 }
 
 /** Champ de saisie par son libellé ; ignore un bouton « Afficher le mot de passe ». */
@@ -149,3 +168,45 @@ export const page = () => window.location.pathname
 
 export const attendrePage = (chemin: string) =>
   waitFor(() => expect(page()).toBe(chemin), { timeout: 3_000 })
+
+/** Langues réglées dans le navigateur, la préférée d'abord. */
+export function navigateur(...langues: string[]) {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue(langues[0])
+  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(langues)
+}
+
+/** Bouton, lien, case ou liste : la forme du choix de langue appartient à l'écran. */
+export async function choisirLangue(nom: 'Français' | 'Español') {
+  const trouver = () =>
+    (['button', 'link', 'radio', 'menuitemradio', 'option'] as const).flatMap((role) =>
+      screen.queryAllByRole(role, { name: new RegExp(nom, 'i') }),
+    )[0]
+  await waitFor(() => expect(trouver(), `choix « ${nom} »`).toBeTruthy())
+  const choix = trouver()
+  if (choix instanceof HTMLOptionElement) {
+    fireEvent.change(choix.closest('select')!, { target: { value: choix.value } })
+  } else {
+    fireEvent.click(choix)
+  }
+}
+
+export const langueAffichee = () => document.documentElement.lang
+
+/** Retient une réponse jusqu'à liberer(). */
+export function retenue() {
+  let liberer = () => {}
+  const attente = new Promise<void>((finir) => (liberer = finir))
+  return { attente, liberer: () => liberer() }
+}
+
+/** La page est affichée et ne bouge plus. */
+export async function attendreStable() {
+  await waitFor(() => expect(document.querySelector('h1')).toBeTruthy(), { timeout: 5_000 })
+  let avant = ''
+  for (let calme = 0; calme < 3; ) {
+    await act(() => new Promise((finir) => setTimeout(finir, 30)))
+    const texte = document.body.innerHTML
+    calme = texte === avant ? calme + 1 : 0
+    avant = texte
+  }
+}

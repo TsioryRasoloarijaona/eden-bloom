@@ -364,7 +364,7 @@ describe('R9 - chaque route déclare son droit', () => {
   const estEssai = ({ chemin }: Route) => chemin.startsWith('/essai');
   /** Ouvertes à tous ou à toute personne connectée : liste fermée de la spécification. */
   const SANS_DROIT =
-    /^\/(health|openapi\.json|connexion|activation|deconnexion|moi)(\/|$)/;
+    /^\/(health|openapi\.json|connexion|activation|deconnexion|moi|recherche)(\/|$)/;
 
   /** Noms des routes dont les gardes laissent passer. La route ne s'exécute pas. */
   async function franchies(nav: Navigateur, routes: Route[]) {
