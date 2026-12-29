@@ -262,6 +262,58 @@ describe('R10 - un changement de rôle agit à la requête suivante', () => {
   });
 });
 
+describe('Rôles écrits directement en base, sans passer par l’API', () => {
+  async function insererRole(id: string, { societe, role: nom }: RoleAttribue) {
+    const lignes = await banc.base.$executeRaw`
+      INSERT INTO role_attribue (id, appartenance_id, role)
+      SELECT gen_random_uuid(), a.id, ${nom}::role
+      FROM appartenance a JOIN societe s ON s.id = a.societe_id
+      WHERE a.utilisateur_id = ${id}::uuid AND s.code::text = ${societe}`;
+    expect(lignes).toBe(1);
+  }
+
+  it.each([
+    ['finance EB', ['EB'], [role('EB', 'finance')]],
+    ['finance VX', ['VX'], [role('VX', 'finance')]],
+    ['direction', LES_DEUX, DIRECTION],
+  ])(
+    'R11 - %s avec sensible=false : le code reste exigé',
+    async (_cas, societes, roles) => {
+      const personne = await banc.compte({ societes });
+      for (const r of roles) await insererRole(personne.id, r);
+      const enBase = await banc.base.utilisateur.findUniqueOrThrow({
+        where: { id: personne.id },
+      });
+      expect(enBase.sensible).toBe(false);
+
+      const nav = await banc.identifier(personne, 'configurer-code');
+      expect((await nav.lire('/moi')).body).toMatchObject({
+        sensible: true,
+        etape: 'configurer-code',
+        droits: [],
+      });
+      expect((await nav.lire('/essai/connecte')).status).toBe(403);
+    },
+  );
+
+  it.each([
+    ['membre d’EB seulement', ['EB']],
+    ['membre des deux', LES_DEUX],
+  ])(
+    'R3, R8 - direction dans EB seulement, %s : rien de plus',
+    async (_cas, societes) => {
+      const personne = await banc.compte({ societes });
+      await insererRole(personne.id, role('EB', 'direction'));
+      const nav = await banc.connecter(personne);
+      await activer(nav, 'EB');
+      expect((await nav.lire('/essai/pieces/piece-eb')).status).toBe(200);
+      expect((await nav.lire('/essai/pieces/piece-vx')).status).toBe(404);
+      expect(await droitsLus(nav)).toEqual([]);
+      expect(await droitsExerces(nav)).toEqual([]);
+    },
+  );
+});
+
 describe('R9 - chaque route déclare son droit', () => {
   interface Couche {
     route?: { path: string | string[]; methods: Record<string, boolean> };
@@ -373,6 +425,16 @@ describe('R9 - chaque route déclare son droit', () => {
     const anonyme = banc.navigateur();
     expect((await anonyme.lire('/essai/connecte')).status).toBe(401);
     expect((await nav.poster('/deconnexion')).status).toBe(204);
+  });
+
+  it('R9 - un droit sur la classe et un autre sur la méthode : les deux sont exigés', async () => {
+    const statuts: Record<string, number> = {};
+    for (const nom of ['achats', 'logistique', 'finance']) {
+      const { nav } = await ouvrir({ roles: [role('EB', nom)] });
+      statuts[nom] = (await nav.lire('/essai-double')).status;
+    }
+    // Achats n'a que celui de la classe, logistique que celui de la méthode.
+    expect(statuts).toEqual({ achats: 403, logistique: 403, finance: 200 });
   });
 
   it('R9 - un droit déclaré sur tout un contrôleur vaut pour ses routes', async () => {

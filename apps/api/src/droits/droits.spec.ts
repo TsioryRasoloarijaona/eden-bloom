@@ -52,6 +52,23 @@ describe('droitsDe', () => {
     expect(lecture).not.toContain('liberer-lot');
   });
 
+  it.each(['EB', 'VX'] as const)(
+    'R3 - la direction dans %s seulement ne donne aucun droit',
+    (societe) => {
+      const seule: Role[] = [{ societe, role: 'direction' }];
+      expect(droitsDe(seule, 'EB')).toEqual([]);
+      expect(droitsDe(seule, 'VX')).toEqual([]);
+    },
+  );
+
+  it('R3 - une direction incomplète n’enlève rien aux autres rôles', () => {
+    const roles: Role[] = [
+      { societe: 'EB', role: 'direction' },
+      { societe: 'EB', role: 'achats' },
+    ];
+    expect(droitsDe(roles, 'EB')).toEqual(['prix-producteur']);
+  });
+
   it('R4 - aucun rôle, aucun droit', () => {
     expect(droitsDe([], 'EB')).toEqual([]);
     expect(droitsDe([], 'VX')).toEqual([]);

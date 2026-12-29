@@ -128,6 +128,17 @@ export async function routesEssai(): Promise<ModuleMetadata> {
     }
   }
 
+  /** Un droit sur la classe et un autre sur la méthode : les deux sont exigés. */
+  @Droit('prix-producteur')
+  @Controller('essai-double')
+  class EssaiDoubleController {
+    @Droit('prix-intersocietes')
+    @Get()
+    lire() {
+      return { ok: true };
+    }
+  }
+
   const sonde = {
     intercept(contexte: ExecutionContext, suite: CallHandler) {
       const http = contexte.switchToHttp();
@@ -138,7 +149,11 @@ export async function routesEssai(): Promise<ModuleMetadata> {
   };
 
   return {
-    controllers: [EssaiController, EssaiClasseController],
+    controllers: [
+      EssaiController,
+      EssaiClasseController,
+      EssaiDoubleController,
+    ],
     providers: [{ provide: APP_INTERCEPTOR, useValue: sonde }],
   };
 }

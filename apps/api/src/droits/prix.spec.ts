@@ -125,6 +125,37 @@ describe('sansPrixInterdits', () => {
   });
 });
 
+describe('sansPrixInterdits - objets qui cacheraient un prix', () => {
+  class Commande {
+    ref = 'BC-FICTIF-1';
+    prixClient = '1.0000';
+  }
+
+  const INCONNUS: [string, () => unknown][] = [
+    ['une instance de classe', () => new Commande()],
+    ['une Map', () => new Map([['prixClient', '1.0000']])],
+    [
+      'un objet portant toJSON',
+      () => ({ ref: 'A', toJSON: () => ({ prixClient: '1.0000' }) }),
+    ],
+  ];
+
+  it.each(INCONNUS)('R7 - %s lève une erreur, partout', (_cas, creer) => {
+    const filtrer = (valeur: unknown) => () =>
+      sansPrixInterdits(valeur, REGLES, []);
+    expect(filtrer(creer())).toThrow();
+    expect(filtrer([creer()])).toThrow();
+    expect(filtrer({ lignes: [{ commande: creer() }] })).toThrow();
+  });
+
+  it('R7 - une clé inhabituelle reste rendue, son contenu est filtré', () => {
+    const parMois = { '2026-12': { ref: 'A', prixClient: '1.0000' } };
+    expect(sansPrixInterdits(parMois, REGLES, [])).toStrictEqual({
+      '2026-12': { ref: 'A' },
+    });
+  });
+});
+
 describe('champPermis (tris, filtres, exports)', () => {
   it.each<[string, Droit[], boolean]>([
     ['prixProducteur', ['prix-producteur'], true],
@@ -138,4 +169,19 @@ describe('champPermis (tris, filtres, exports)', () => {
   ])('R7 - %s avec %j : %s', (champ, droits, permis) => {
     expect(champPermis(champ, REGLES, droits)).toBe(permis);
   });
+
+  it.each(['lignes.prixClient', '-prixClient', 'prixClient:desc', ''])(
+    'R7 - « %s » n’est pas un nom de champ : refusé à tous',
+    (champ) => {
+      expect(champPermis(champ, REGLES, [])).toBe(false);
+      expect(
+        champPermis(champ, REGLES, [
+          'prix-client',
+          'prix-intersocietes',
+          'prix-producteur',
+          'vue-consolidee',
+        ]),
+      ).toBe(false);
+    },
+  );
 });

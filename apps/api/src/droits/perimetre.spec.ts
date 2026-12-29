@@ -34,6 +34,19 @@ describe('societesLisibles', () => {
     ).toEqual(['EB', 'VX']);
   });
 
+  it.each([EB, VX])(
+    'R3 - jamais une société dont on n’est pas membre ($code seule)',
+    (seule) => {
+      expect(
+        lisibles({
+          societes: [seule],
+          societeActive: seule,
+          droits: ['vue-consolidee'],
+        }),
+      ).toEqual([seule.code]);
+    },
+  );
+
   it('R5 - aucune sans société active', () => {
     expect(lisibles({ societeActive: null })).toEqual([]);
     expect(
