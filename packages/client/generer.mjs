@@ -36,6 +36,7 @@ async function generer(sortie) {
     APP_ENV: 'test',
     DATABASE_URL: 'postgresql://localhost/contrat_test',
     PORT: '3100',
+    CLE_CHIFFREMENT: Buffer.alloc(32).toString('base64'),
   })
   mkdirSync(join(sortie, 'src'), { recursive: true })
   const types = astToString(await openapiTS(pathToFileURL(contrat)))

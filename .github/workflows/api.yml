@@ -43,6 +43,8 @@ jobs:
       APP_ENV: test
       DATABASE_URL: postgresql://postgres@localhost:5432/ci_test
       PORT: 3100
+      # Fictive : 32 octets nuls en base64.
+      CLE_CHIFFREMENT: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

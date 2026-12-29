@@ -1,3 +1,4 @@
+import { Public } from '@nestjs/authentication';
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -9,6 +10,7 @@ const santeIndisponible = z.object({
   base: z.literal('indisponible'),
 });
 
+@Public()
 @Controller('health')
 export class SanteController {
   constructor(private readonly sante: SanteService) {}

@@ -48,6 +48,7 @@ describe('Démarrage de l’API', () => {
   it.each([
     ['APP_ENV', 'valeur-fictive'],
     ['DATABASE_URL', 'valeur-fictive'],
+    ['CLE_CHIFFREMENT', 'valeur-fictive'],
   ])('R1 - refuse de démarrer si %s est invalide', async (variable, valeur) => {
     const processus = demarrer({
       PORT: String(await portLibre()),

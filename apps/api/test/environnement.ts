@@ -1,6 +1,9 @@
 import { config } from 'dotenv';
 import { urlBaseDeTest } from './base-de-test.js';
 
+/** 32 octets fictifs, en base64. */
+export const CLE_FICTIVE = Buffer.alloc(32, 'cle-fictive').toString('base64');
+
 const HOTES_LOCAUX = ['localhost', '127.0.0.1', '[::1]'];
 
 /**
@@ -14,6 +17,7 @@ export function environnementDeTest() {
     APP_ENV: 'test',
     DATABASE_URL: urlBaseDeTest(viserErpTest(process.env.DATABASE_URL ?? '')),
     PORT: '3100',
+    CLE_CHIFFREMENT: CLE_FICTIVE,
   };
 }
 
