@@ -13,6 +13,7 @@ import {
 import { type ComponentProps, type InvalidEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router'
 import { appeler, client, type CodeSociete, INDISPONIBLE, type Moi, PAYS, SOCIETES } from './api.ts'
+import { Logo } from './Logo.tsx'
 import { useEnvoi } from './useEnvoi.ts'
 
 export const FOCUS =
@@ -291,7 +292,8 @@ export function PageSimple({ titre, children }: { titre: string; children: React
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-white md:grid-cols-[minmax(18rem,5fr)_7fr] md:grid-rows-1">
       <header className="bg-nuit px-5 py-4 text-white md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:justify-between md:p-10">
-        <p className="font-semibold md:text-lg" translate="no">
+        <p className="flex items-center gap-3 font-semibold md:text-lg" translate="no">
+          <Logo sombre className="h-6 md:h-9" />
           Eden Bloom × Veggie X
         </p>
         <p className="hidden max-w-[17em] text-[1.625rem] leading-snug font-medium tracking-tight text-balance md:block">
@@ -407,6 +409,10 @@ export function PageConnectee({
         Aller au contenu
       </a>
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-bord bg-white px-4 py-1.5 md:px-8 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-stretch lg:gap-3.5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-3">
+        <p className="hidden items-center gap-2.5 px-2 pt-1.5 text-sm font-semibold lg:flex" translate="no">
+          <Logo className="h-5" />
+          Eden Bloom × Veggie X
+        </p>
         <SocieteActive moi={moi} />
         <Bouton
           ref={menu}
