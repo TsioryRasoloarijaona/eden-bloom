@@ -8,7 +8,6 @@ import {
   BoutonCopier,
   BoutonDeconnexion,
   Champ,
-  FOCUS,
   Lien,
   PageSimple,
 } from '../composants.tsx'
@@ -59,6 +58,7 @@ function Donner() {
           inputMode={secours ? 'text' : 'numeric'}
           autoComplete={secours ? 'off' : 'one-time-code'}
           spellCheck={false}
+          className="text-lg tracking-widest tabular-nums md:text-lg"
           required
         />
         <Bouton type="submit" enCours={enCours} className="w-full">
@@ -97,7 +97,10 @@ function Configurer({ secret, uri, qr }: AConfigurer) {
           Notez ces dix codes et gardez-les en lieu sûr. Ils remplacent votre téléphone si vous le
           perdez, une fois chacun. Ils ne seront plus jamais affichés.
         </p>
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-2 font-mono tabular-nums" translate="no">
+        <ul
+          className="grid grid-cols-2 gap-x-6 gap-y-2.5 rounded-md border border-bord bg-fond p-4 font-medium tracking-wide tabular-nums"
+          translate="no"
+        >
           {codesSecours.map((code) => (
             <li key={code}>{code}</li>
           ))}
@@ -115,17 +118,17 @@ function Configurer({ secret, uri, qr }: AConfigurer) {
         Votre compte demande un code en plus du mot de passe. Scannez cette image avec une
         application d’authentification, par exemple Google Authenticator.
       </p>
-      <img src={qr} alt="QR code à scanner" width={224} height={224} className="border border-stone-300" />
+      <img src={qr} alt="QR code à scanner" width={224} height={224} className="rounded-md border border-bord" />
       {/* Sur le téléphone même, on ne peut pas scanner son propre écran. */}
       <a
         href={uri}
-        className={`inline-flex min-h-11 items-center font-medium text-marque underline underline-offset-4 hover:text-marque-fonce pointer-fine:hidden ${FOCUS}`}
+        className="inline-flex min-h-11 items-center rounded-sm font-medium text-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action pointer-fine:hidden"
       >
         Ouvrir mon application de codes
       </a>
       <div className="space-y-3">
-        <p className="text-sm text-stone-600">Sans appareil photo, saisissez cette clé&nbsp;:</p>
-        <p className="font-mono break-all" translate="no">
+        <p className="text-sm text-second">Sans appareil photo, saisissez cette clé&nbsp;:</p>
+        <p className="font-medium tracking-wide break-words tabular-nums" translate="no">
           {secret.match(/.{1,4}/g)?.join(' ')}
         </p>
         <BoutonCopier texte={secret} libelle="Copier la clé" copie="Clé copiée." />
@@ -138,6 +141,7 @@ function Configurer({ secret, uri, qr }: AConfigurer) {
           inputMode="numeric"
           autoComplete="one-time-code"
           spellCheck={false}
+          className="text-lg tracking-widest tabular-nums md:text-lg"
           required
         />
         <Bouton type="submit" enCours={enCours} className="w-full">

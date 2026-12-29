@@ -1,8 +1,9 @@
+import { ChevronLeft } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { appeler, client, type Compte, INDISPONIBLE, type Lien as LienActivation, type Moi } from '../api.ts'
 import type { chargerFiche } from '../chargements.ts'
-import { Alerte, Bouton, Lien, PageConnectee } from '../composants.tsx'
+import { Alerte, Bloc, Bouton, Etat, Lien, PageConnectee, Section } from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
 import ChampsCompte, { AUCUNE_SOCIETE } from './ChampsCompte.tsx'
 import LienATransmettre from './LienATransmettre.tsx'
@@ -12,15 +13,12 @@ export default function Fiche() {
   const { moi, compte } = useLoaderData<typeof chargerFiche>()
   if (compte) return <FicheCompte key={compte.id} moi={moi} initial={compte} />
   return (
-    <PageConnectee moi={moi} titre="Compte">
-      {moi.administrateur ? (
-        <>
-          <p>Ce compte est introuvable.</p>
-          <Lien to="/utilisateurs">Voir la liste</Lien>
-        </>
-      ) : (
-        <p>Cette page est réservée aux administrateurs.</p>
-      )}
+    <PageConnectee moi={moi} titre="Compte" avant={moi.administrateur && <Retour />}>
+      <p>
+        {moi.administrateur
+          ? 'Ce compte est introuvable.'
+          : 'Cette page est réservée aux administrateurs.'}
+      </p>
     </PageConnectee>
   )
 }
@@ -30,6 +28,8 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
   const [compte, setCompte] = useState(initial)
   const [lien, setLien] = useState<LienActivation>()
   const [succes, setSucces] = useState('')
+  // La réponse s'affiche près du bouton utilisé, pas à l'autre bout de la fiche.
+  const [dansLaFiche, setDansLaFiche] = useState(true)
   const { enCours, quoi, erreur, envoyer } = useEnvoi()
   const params = { path: { id: compte.id } }
 
@@ -44,6 +44,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
 
   const agir = (nom: string, action: () => Promise<string | void>) => {
     setSucces('')
+    setDansLaFiche(nom === 'enregistrer')
     return envoyer(action, nom)
   }
 
@@ -106,46 +107,68 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     })
   }
 
-  return (
-    <PageConnectee moi={moi} titre={compte.nom}>
-      {!compte.actif && <p className="font-medium text-red-800">Ce compte est désactivé.</p>}
-      <form onSubmit={enregistrer} className="max-w-md space-y-5">
-        <ChampsCompte key={compte.version} compte={compte} />
-        <Bouton type="submit" enCours={quoi === 'enregistrer'} occupe={enCours}>
-          Enregistrer
-        </Bouton>
-      </form>
+  const reponse = (
+    <>
       <Alerte>{erreur}</Alerte>
-      <p role="status">{succes}</p>
-      {lien && <LienATransmettre key={lien.lienActivation} lien={lien} nom={compte.nom} />}
-      <section className="space-y-4 border-t border-stone-300 pt-6">
-        <h2 className="text-lg font-semibold">Accès</h2>
-        <p>
-          {compte.codeConfigure
-            ? 'Le code du téléphone est configuré.'
-            : 'Aucun code du téléphone n’est configuré.'}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {compte.actif && (
-            <Bouton genre="secondaire" enCours={quoi === 'lien'} occupe={enCours} onClick={creerLien}>
-              Créer un nouveau lien
+      <p role="status" className="font-medium text-bon empty:hidden">
+        {succes}
+      </p>
+    </>
+  )
+
+  return (
+    <PageConnectee
+      moi={moi}
+      titre={compte.nom}
+      avant={<Retour />}
+      sousTitre={<Etat ton={compte.actif ? 'bon' : 'neutre'}>{compte.actif ? 'Actif' : 'Désactivé'}</Etat>}
+    >
+      <Bloc>
+        <form onSubmit={enregistrer} className="border-b border-bord">
+          <ChampsCompte key={compte.version} compte={compte}>
+            {dansLaFiche && reponse}
+            <Bouton type="submit" enCours={quoi === 'enregistrer'} occupe={enCours}>
+              Enregistrer
             </Bouton>
-          )}
-          {compte.codeConfigure && (
-            <Bouton genre="secondaire" enCours={quoi === 'code'} occupe={enCours} onClick={reinitialiserCode}>
-              Réinitialiser le code
+          </ChampsCompte>
+        </form>
+        <Section titre="Accès au compte" aide="Désactiver le compte ferme aussitôt ses sessions.">
+          <p>
+            {compte.codeConfigure
+              ? 'Le code du téléphone est configuré.'
+              : 'Aucun code du téléphone n’est configuré.'}
+          </p>
+          {!dansLaFiche && reponse}
+          {lien && <LienATransmettre key={lien.lienActivation} lien={lien} nom={compte.nom} />}
+          <div className="flex flex-wrap gap-2.5">
+            {compte.actif && (
+              <Bouton genre="secondaire" enCours={quoi === 'lien'} occupe={enCours} onClick={creerLien}>
+                Créer un nouveau lien
+              </Bouton>
+            )}
+            {compte.codeConfigure && (
+              <Bouton genre="secondaire" enCours={quoi === 'code'} occupe={enCours} onClick={reinitialiserCode}>
+                Réinitialiser le code
+              </Bouton>
+            )}
+            <Bouton
+              genre={compte.actif ? 'danger' : 'secondaire'}
+              enCours={quoi === 'activite'}
+              occupe={enCours}
+              onClick={changerActivite}
+            >
+              {compte.actif ? 'Désactiver le compte' : 'Réactiver le compte'}
             </Bouton>
-          )}
-          <Bouton
-            genre={compte.actif ? 'danger' : 'secondaire'}
-            enCours={quoi === 'activite'}
-            occupe={enCours}
-            onClick={changerActivite}
-          >
-            {compte.actif ? 'Désactiver le compte' : 'Réactiver le compte'}
-          </Bouton>
-        </div>
-      </section>
+          </div>
+        </Section>
+      </Bloc>
     </PageConnectee>
   )
 }
+
+const Retour = () => (
+  <Lien to="/utilisateurs" className="mb-1">
+    <ChevronLeft aria-hidden size={18} className="-ml-1" />
+    Tous les comptes
+  </Lien>
+)

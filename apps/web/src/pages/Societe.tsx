@@ -1,7 +1,8 @@
 import { useLoaderData, useNavigate } from 'react-router'
-import { appeler, client, type CodeSociete, INDISPONIBLE } from '../api.ts'
+import { ChevronRight } from 'lucide-react'
+import { appeler, client, type CodeSociete, INDISPONIBLE, PAYS } from '../api.ts'
 import type { chargerSociete } from '../chargements.ts'
-import { Alerte, Bouton, BoutonDeconnexion, PageSimple } from '../composants.tsx'
+import { Alerte, Bouton, BoutonDeconnexion, PageSimple, Sigle } from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
 
 export default function Societe() {
@@ -20,18 +21,28 @@ export default function Societe() {
   return (
     <PageSimple titre="Pour quelle société travaillez-vous ?">
       <Alerte>{erreur}</Alerte>
-      <ul className="space-y-3">
+      <ul className="space-y-2.5">
         {moi.societes.map(({ code, nom }) => (
           <li key={code}>
             <Bouton
-              genre="secondaire"
+              genre="choix"
               enCours={quoi === code}
               occupe={enCours}
               aria-current={code === moi.societeActive || undefined}
               onClick={() => choisir(code)}
-              className="w-full text-left aria-[current]:border-2 aria-[current]:border-marque"
+              className="gap-3.5 aria-[current]:border-action aria-[current]:bg-action-pale"
             >
-              <span translate="no">{nom}</span>
+              <Sigle code={code} />
+              <span className="grow leading-tight">
+                <span className="block font-semibold" translate="no">
+                  {nom}
+                </span>
+                <span className="text-sm font-normal text-second">
+                  {PAYS[code]}
+                  {code === moi.societeActive && ', société actuelle'}
+                </span>
+              </span>
+              <ChevronRight aria-hidden size={18} className="shrink-0 text-second" />
             </Bouton>
           </li>
         ))}
