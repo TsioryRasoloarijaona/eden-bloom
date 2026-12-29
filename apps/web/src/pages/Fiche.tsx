@@ -30,7 +30,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
   const [compte, setCompte] = useState(initial)
   const [lien, setLien] = useState<LienActivation>()
   const [succes, setSucces] = useState('')
-  const { enCours, erreur, envoyer } = useEnvoi()
+  const { enCours, quoi, erreur, envoyer } = useEnvoi()
   const params = { path: { id: compte.id } }
 
   /** Ce que toutes les actions de la fiche ont en commun. */
@@ -42,9 +42,9 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
     return INDISPONIBLE
   }
 
-  const agir = (action: () => Promise<string | void>) => {
+  const agir = (nom: string, action: () => Promise<string | void>) => {
     setSucces('')
-    return envoyer(action)
+    return envoyer(action, nom)
   }
 
   async function modifier(champs: Partial<Omit<Compte, 'id' | 'version' | 'codeConfigure'>>) {
@@ -66,7 +66,7 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
   function enregistrer(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault()
     const saisie = lireCompte(evenement.currentTarget)
-    void agir(async () => {
+    void agir('enregistrer', async () => {
       if (saisie.societes.length === 0) return AUCUNE_SOCIETE
       // Seulement ce qui change ; les sociétés sont toujours dans le même ordre.
       const changes = Object.entries(saisie).filter(
@@ -80,22 +80,23 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
   function changerActivite() {
     const question = `Désactiver le compte de ${compte.nom} ? Ses sessions se ferment aussitôt.`
     if (compte.actif && !window.confirm(question)) return
-    void agir(() => modifier({ actif: !compte.actif }))
+    void agir('activite', () => modifier({ actif: !compte.actif }))
   }
 
   function creerLien() {
     const question = `Créer un nouveau lien pour ${compte.nom} ? Le lien précédent ne marchera plus.`
     if (!window.confirm(question)) return
-    void agir(async () => {
+    void agir('lien', async () => {
       const { statut, data } = await appeler(client.POST('/utilisateurs/{id}/lien', { params }))
-      return data ? setLien(data) : refus(statut)
+      if (data) return setLien(data)
+      return statut === 409 ? 'Ce compte est désactivé. Rechargez la page.' : refus(statut)
     })
   }
 
   function reinitialiserCode() {
     const question = `Réinitialiser le code de ${compte.nom} ? Ses sessions se ferment aussitôt.`
     if (!window.confirm(question)) return
-    void agir(async () => {
+    void agir('code', async () => {
       const { statut } = await appeler(
         client.POST('/utilisateurs/{id}/reinitialiser-code', { params }),
       )
@@ -110,13 +111,13 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
       {!compte.actif && <p className="font-medium text-red-800">Ce compte est désactivé.</p>}
       <form onSubmit={enregistrer} className="max-w-md space-y-5">
         <ChampsCompte key={compte.version} compte={compte} />
-        <Bouton type="submit" enCours={enCours}>
+        <Bouton type="submit" enCours={quoi === 'enregistrer'} occupe={enCours}>
           Enregistrer
         </Bouton>
       </form>
       <Alerte>{erreur}</Alerte>
       <p role="status">{succes}</p>
-      {lien && <LienATransmettre lien={lien} nom={compte.nom} />}
+      {lien && <LienATransmettre key={lien.lienActivation} lien={lien} nom={compte.nom} />}
       <section className="space-y-4 border-t border-stone-300 pt-6">
         <h2 className="text-lg font-semibold">Accès</h2>
         <p>
@@ -126,16 +127,21 @@ function FicheCompte({ moi, initial }: { moi: Moi; initial: Compte }) {
         </p>
         <div className="flex flex-wrap gap-3">
           {compte.actif && (
-            <Bouton genre="secondaire" enCours={enCours} onClick={creerLien}>
+            <Bouton genre="secondaire" enCours={quoi === 'lien'} occupe={enCours} onClick={creerLien}>
               Créer un nouveau lien
             </Bouton>
           )}
           {compte.codeConfigure && (
-            <Bouton genre="secondaire" enCours={enCours} onClick={reinitialiserCode}>
+            <Bouton genre="secondaire" enCours={quoi === 'code'} occupe={enCours} onClick={reinitialiserCode}>
               Réinitialiser le code
             </Bouton>
           )}
-          <Bouton genre={compte.actif ? 'danger' : 'secondaire'} enCours={enCours} onClick={changerActivite}>
+          <Bouton
+            genre={compte.actif ? 'danger' : 'secondaire'}
+            enCours={quoi === 'activite'}
+            occupe={enCours}
+            onClick={changerActivite}
+          >
             {compte.actif ? 'Désactiver le compte' : 'Réactiver le compte'}
           </Bouton>
         </div>

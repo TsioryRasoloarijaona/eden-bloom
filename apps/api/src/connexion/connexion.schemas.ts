@@ -4,23 +4,31 @@ import { etapeSchema } from './etape.js';
 
 export const codeSocieteSchema = z.enum(CodeSociete);
 
+/**
+ * Texte saisi, sans caractère de contrôle ni moitié de caractère : PostgreSQL
+ * refuse certains d'entre eux, et aucun n'a de sens ici.
+ */
+export const texteSchema = z
+  .string()
+  .refine((texte) => !/[\p{Cc}\p{Cs}]/u.test(texte), 'caractère non permis');
+
 /** Toujours en minuscules : la base refuse le reste. */
 export const emailSchema = z.email().max(254).toLowerCase();
 
 export const connexionSchema = z.object({
   email: emailSchema,
-  motDePasse: z.string().min(1),
+  motDePasse: texteSchema.min(1),
 });
 export type Connexion = z.infer<typeof connexionSchema>;
 
 export const etapeReponse = z.object({ etape: etapeSchema });
 
-export const codeSchema = z.object({ code: z.string().trim().min(1).max(20) });
+export const codeSchema = z.object({ code: texteSchema.trim().min(1).max(20) });
 export type Code = z.infer<typeof codeSchema>;
 
 export const activationSchema = z.object({
-  jeton: z.string().min(1).max(200),
-  motDePasse: z.string().min(12).max(200),
+  jeton: texteSchema.min(1).max(200),
+  motDePasse: texteSchema.min(12).max(200),
 });
 export type Activation = z.infer<typeof activationSchema>;
 

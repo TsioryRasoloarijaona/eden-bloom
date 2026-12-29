@@ -134,6 +134,10 @@ model CodeTelephone {
   confirme      Boolean
   /// Dernier pas de 30 s accepté : un code ne sert qu'une fois (R8).
   dernierPas    Int?        @map("dernier_pas")
+  /// Tant que le code n'est pas confirmé : la même clé est rendue 10 minutes, à la
+  /// session qui l'a demandée seulement (son empreinte).
+  prepareLe     DateTime?   @map("prepare_le") @db.Timestamptz(3)
+  preparePar    String?     @map("prepare_par")
 
   @@map("code_telephone")
 }

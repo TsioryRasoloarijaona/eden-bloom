@@ -67,5 +67,5 @@ export async function chargerCode() {
   const { secret, uri } = preparation.data
   const { default: QRCode } = await import('qrcode')
   const svg = await QRCode.toString(uri, { type: 'svg', margin: 2 })
-  return { aConfigurer: { secret, qr: `data:image/svg+xml,${encodeURIComponent(svg)}` } }
+  return { aConfigurer: { secret, uri, qr: `data:image/svg+xml,${encodeURIComponent(svg)}` } }
 }

@@ -1,23 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Lien } from '../api.ts'
-import { Bouton, Champ } from '../composants.tsx'
+import { BoutonCopier, Champ } from '../composants.tsx'
 
 const DATE = new Intl.DateTimeFormat('fr', { dateStyle: 'long', timeStyle: 'short' })
 
+/** À monter avec key={lien.lienActivation} : tout repart de zéro pour un autre lien. */
 export default function LienATransmettre({ lien, nom }: { lien: Lien; nom: string }) {
-  const [copie, setCopie] = useState('')
+  const section = useRef<HTMLElement>(null)
 
-  async function copier() {
-    try {
-      await navigator.clipboard.writeText(lien.lienActivation)
-      setCopie('Lien copié.')
-    } catch {
-      setCopie('Copie impossible : sélectionnez le lien à la main.')
-    }
-  }
+  // Le lien n'est montré qu'une fois : l'amener à l'écran, le clavier avec.
+  useEffect(() => section.current?.focus(), [])
 
   return (
-    <section aria-label="Lien à transmettre" className="space-y-3 border-l-4 border-marque bg-white p-4">
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-label="Lien à transmettre"
+      className="space-y-3 border-l-4 border-marque bg-white p-4"
+    >
       <p role="status">
         Transmettez ce lien à {nom}. Il sert une seule fois, jusqu’au{' '}
         {DATE.format(new Date(lien.expireLe))}, et ne sera plus affiché.
@@ -29,10 +29,7 @@ export default function LienATransmettre({ lien, nom }: { lien: Lien; nom: strin
         readOnly
         onFocus={(e) => e.target.select()}
       />
-      <Bouton genre="secondaire" onClick={copier}>
-        Copier
-      </Bouton>
-      <p role="status">{copie}</p>
+      <BoutonCopier texte={lien.lienActivation} libelle="Copier" copie="Lien copié." />
     </section>
   )
 }

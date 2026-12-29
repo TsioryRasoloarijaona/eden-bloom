@@ -6,10 +6,11 @@ import { lireConfig } from './config.js';
 import { creationSchema } from './utilisateurs/utilisateurs.schemas.js';
 import { UtilisateursService } from './utilisateurs/utilisateurs.service.js';
 
-// pnpm admin:creer <e-mail> <nom>
+// pnpm admin:creer <e-mail> "<prénom et nom>"
 process.exitCode = await creer(process.argv.slice(2));
 
-async function creer([email, nom]: string[]): Promise<number> {
+async function creer(saisis: string[]): Promise<number> {
+  const [email, nom] = saisis;
   const saisie = creationSchema.safeParse({
     email,
     nom,
@@ -17,9 +18,9 @@ async function creer([email, nom]: string[]): Promise<number> {
     administrateur: true,
     sensible: true,
   });
-  if (!saisie.success) {
-    console.error('Usage : pnpm admin:creer <e-mail> <nom>');
-    console.error('E-mail illisible ou nom absent.');
+  if (saisis.length !== 2 || !saisie.success) {
+    console.error('Usage : pnpm admin:creer <e-mail> "<prénom et nom>"');
+    console.error('E-mail illisible, nom absent ou nom sans guillemets.');
     return 1;
   }
   lireConfig(process.env); // nomme la variable fautive, sans sa valeur

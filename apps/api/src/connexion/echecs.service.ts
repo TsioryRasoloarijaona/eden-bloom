@@ -3,13 +3,15 @@ import type { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export const ECHECS_MAX = 5;
+/** Par adresse réseau, tous e-mails confondus. */
+export const ECHECS_ADRESSE_MAX = 50;
 export const FENETRE_MS = 15 * 60_000;
 export const MESSAGE_ATTENTE =
   'Trop d’essais. Attendez 15 minutes avant de recommencer.';
 
 /**
  * Échecs récents (R9), pour la connexion comme pour le code. Chaque essai est
- * noté avant d'être vérifié, puis effacé s'il réussit : une rafale simultanée
+ * noté avant d'être vérifié, puis retiré s'il réussit : une rafale simultanée
  * ne dépasse pas la limite.
  */
 @Injectable()
@@ -66,7 +68,11 @@ export class EchecsService implements ThrottlerStorage {
     return rang;
   }
 
-  async oublier(cle: string): Promise<void> {
-    await this.prisma.echec.deleteMany({ where: { cle } });
+  /** Retire l'essai qui vient de réussir. Les échecs d'avant restent comptés. */
+  async retirer(cle: string): Promise<void> {
+    await this.prisma.$executeRaw`
+      DELETE FROM echec WHERE id = (
+        SELECT id FROM echec WHERE cle = ${cle}
+        ORDER BY id DESC LIMIT 1 FOR UPDATE SKIP LOCKED)`;
   }
 }

@@ -1165,6 +1165,9 @@
           },
           "404": {
             "description": ""
+          },
+          "409": {
+            "description": ""
           }
         },
         "tags": [

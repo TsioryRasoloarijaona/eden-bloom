@@ -27,7 +27,7 @@ import {
   etapeReponse,
 } from './connexion.schemas.js';
 import { ConnexionService } from './connexion.service.js';
-import { cleEssais, LimiteConnexionGuard } from './limite-connexion.guard.js';
+import { clesEssai, LimiteConnexionGuard } from './limite-connexion.guard.js';
 
 @Controller()
 export class ConnexionController {
@@ -45,8 +45,8 @@ export class ConnexionController {
     @Body({ schema: connexionSchema }) corps: Connexion,
     @Req() requete: Request,
   ) {
-    const cle = cleEssais(requete.ip, corps.email);
-    return { etape: await this.connexion.connecter(corps, cle) };
+    const cles = Object.values(clesEssai(requete));
+    return { etape: await this.connexion.connecter(corps, cles) };
   }
 
   @Public()

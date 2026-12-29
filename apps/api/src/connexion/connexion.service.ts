@@ -5,6 +5,7 @@ import {
 } from '@nestjs/authentication';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
@@ -23,7 +24,10 @@ import { type Etape, etapeDe } from './etape.js';
 import { fermerSessions } from './fermer-sessions.js';
 import { empreinte } from './jeton.js';
 import type { UtilisateurConnecte } from './session-auth.provider.js';
-import type { DonneesSession } from './stockage-authentification.js';
+import {
+  type DonneesSession,
+  StockageAuthentification,
+} from './stockage-authentification.js';
 
 const LIEN_REFUSE = 'Lien expiré ou déjà utilisé.';
 const CODE_REFUSE = 'Code incorrect ou déjà utilisé.';
@@ -36,11 +40,12 @@ export class ConnexionService {
     private readonly connexions: SignInService,
     private readonly codes: MfaService,
     private readonly echecs: EchecsService,
+    private readonly stockage: StockageAuthentification,
   ) {}
 
   async connecter(
     { email, motDePasse }: Connexion,
-    cleEssais: string,
+    clesEssai: string[],
   ): Promise<Etape> {
     const compte = await this.prisma.utilisateur.findUnique({
       where: { email },
@@ -51,7 +56,7 @@ export class ConnexionService {
     if (!bon || !compte?.actif) {
       throw new UnauthorizedException('E-mail ou mot de passe incorrect.');
     }
-    await this.echecs.oublier(cleEssais);
+    for (const cle of clesEssai) await this.echecs.retirer(cle);
     const donnees: DonneesSession = { generation: compte.generation };
     const { session } = await this.connexions.signIn(compte.id, {
       method: 'password',
@@ -112,9 +117,15 @@ export class ConnexionService {
     await this.connexions.signOut();
   }
 
-  preparerCode({ id, email }: { id: string; email: string }) {
-    // 409 si un code est déjà configuré.
-    return this.codes.enroll(id, email);
+  /** 409 si un code est déjà configuré. */
+  async preparerCode({ id, email }: UtilisateurConnecte, sessionId: string) {
+    const nouvelle = await this.codes.enroll(id, email);
+    // Le stockage a pu garder la clé déjà montrée à cette session.
+    const secret = await this.stockage.clePreparee(id, sessionId);
+    if (!secret) {
+      throw new ConflictException('Le code de ce compte vient de changer.');
+    }
+    return { secret, uri: nouvelle.uri.replace(nouvelle.secret, secret) };
   }
 
   async confirmerCode(utilisateurId: string, code: string): Promise<string[]> {

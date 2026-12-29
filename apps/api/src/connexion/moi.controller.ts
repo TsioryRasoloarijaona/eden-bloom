@@ -56,8 +56,11 @@ export class MoiController {
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: preparationReponse })
   @ApiConflictResponse()
-  preparerCode(@CurrentUser() utilisateur: UtilisateurConnecte) {
-    return this.connexion.preparerCode(utilisateur);
+  preparerCode(
+    @CurrentUser() utilisateur: UtilisateurConnecte,
+    @CurrentSession() session: SessionRecord,
+  ) {
+    return this.connexion.preparerCode(utilisateur, session.id);
   }
 
   @SansCodeConfigure(true)

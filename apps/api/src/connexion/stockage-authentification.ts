@@ -1,14 +1,20 @@
 import {
+  AuthenticationContext,
   AuthenticationStorage,
   type MfaStore,
   type SessionRecord,
   type SessionStore,
   type TotpRecord,
 } from '@nestjs/authentication';
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { lireConfig } from '../config.js';
 import type { Session } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { chiffrer, dechiffrer } from './coffre.js';
 import { EchecsService } from './echecs.service.js';
+
+/** Une clé montrée reste la même ce temps-là : recharger la page ne l'annule pas. */
+const PREPARATION_MS = 10 * 60_000;
 
 /** Ce que nos sessions gardent en plus de celles du paquet. */
 export interface DonneesSession {
@@ -23,9 +29,13 @@ export const donneesDe = (session: SessionRecord) =>
 /** Sessions, codes du téléphone et codes de secours de @nestjs/authentication, dans PostgreSQL. */
 @Injectable()
 export class StockageAuthentification implements SessionStore, MfaStore {
+  private readonly logger = new Logger(StockageAuthentification.name);
+  private readonly cle = lireConfig(process.env).cleChiffrement;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly echecs: EchecsService,
+    private readonly contexte: AuthenticationContext,
     stockage: AuthenticationStorage,
   ) {
     stockage.registerSource({ sessions: this, mfa: this });
@@ -90,7 +100,7 @@ export class StockageAuthentification implements SessionStore, MfaStore {
     });
     return code
       ? {
-          secret: code.secret,
+          secret: this.ouvrir(utilisateurId, code.secret),
           confirmed: code.confirme,
           lastUsedStep: code.dernierPas ?? undefined,
         }
@@ -98,8 +108,9 @@ export class StockageAuthentification implements SessionStore, MfaStore {
   }
 
   /**
-   * Une préparation n'écrase jamais un code confirmé entre-temps, et une
-   * confirmation ne ressuscite pas un code réinitialisé entre-temps.
+   * Une préparation n'écrase ni un code confirmé entre-temps, ni la clé montrée
+   * à la même session depuis moins de 10 minutes : clePreparee() rend celle qui
+   * reste. Une confirmation ne ressuscite pas un code réinitialisé entre-temps.
    */
   async saveTotp(
     utilisateurId: string,
@@ -110,22 +121,58 @@ export class StockageAuthentification implements SessionStore, MfaStore {
       return;
     }
     const pas = code.lastUsedStep ?? null;
-    const lignes = code.confirmed
-      ? await this.prisma.$executeRaw`
-          UPDATE code_telephone
-          SET secret = ${code.secret}, confirme = true,
-              dernier_pas = GREATEST(dernier_pas, ${pas}::int)
-          WHERE utilisateur_id = ${utilisateurId}::uuid`
-      : await this.prisma.$executeRaw`
-          INSERT INTO code_telephone AS c (utilisateur_id, secret, confirme, dernier_pas)
-          VALUES (${utilisateurId}::uuid, ${code.secret}, false, ${pas}::int)
-          ON CONFLICT (utilisateur_id) DO UPDATE
-          SET secret = EXCLUDED.secret,
-              dernier_pas = GREATEST(c.dernier_pas, EXCLUDED.dernier_pas)
-          WHERE NOT c.confirme`;
-    if (lignes === 0) {
-      throw new ConflictException('Le code de ce compte vient de changer.');
+    const secret = chiffrer(this.cle, code.secret, utilisateurId);
+    if (code.confirmed) {
+      const lignes = await this.prisma.$executeRaw`
+        UPDATE code_telephone
+        SET secret = ${secret}, confirme = true,
+            dernier_pas = GREATEST(dernier_pas, ${pas}::int),
+            prepare_le = NULL, prepare_par = NULL
+        WHERE utilisateur_id = ${utilisateurId}::uuid`;
+      if (lignes === 0) {
+        throw new ConflictException('Le code de ce compte vient de changer.');
+      }
+      return;
     }
+    const maintenant = new Date();
+    await this.prisma.$executeRaw`
+      INSERT INTO code_telephone AS c
+        (utilisateur_id, secret, confirme, dernier_pas, prepare_le, prepare_par)
+      VALUES (${utilisateurId}::uuid, ${secret}, false, ${pas}::int,
+              ${maintenant}, ${this.contexte.session?.id ?? null})
+      ON CONFLICT (utilisateur_id) DO UPDATE
+      SET secret = EXCLUDED.secret,
+          dernier_pas = GREATEST(c.dernier_pas, EXCLUDED.dernier_pas),
+          prepare_le = EXCLUDED.prepare_le,
+          prepare_par = EXCLUDED.prepare_par
+      WHERE NOT c.confirme
+        AND (c.prepare_par IS DISTINCT FROM EXCLUDED.prepare_par
+          OR c.prepare_le IS NULL
+          OR c.prepare_le <= ${new Date(maintenant.getTime() - PREPARATION_MS)})`;
+  }
+
+  /**
+   * La clé en attente de confirmation, pour la session qui l'a demandée. Une
+   * autre session n'y a pas droit : un voleur de mot de passe connaîtrait
+   * sinon la clé que la victime va scanner.
+   */
+  async clePreparee(
+    utilisateurId: string,
+    sessionId: string,
+  ): Promise<string | undefined> {
+    const code = await this.prisma.codeTelephone.findFirst({
+      where: { utilisateurId, confirme: false, preparePar: sessionId },
+    });
+    return code ? this.ouvrir(utilisateurId, code.secret) : undefined;
+  }
+
+  /** Vide si la clé de chiffrement a changé : aucun code ne correspond alors. */
+  private ouvrir(utilisateurId: string, secret: string): string {
+    const clair = dechiffrer(this.cle, secret, utilisateurId);
+    if (clair === undefined) {
+      this.logger.error(`Code du compte ${utilisateurId} illisible.`);
+    }
+    return clair ?? '';
   }
 
   async claimTotpStep(utilisateurId: string, pas: number): Promise<boolean> {
@@ -178,7 +225,8 @@ export class StockageAuthentification implements SessionStore, MfaStore {
   }
 
   clearMfaFailures(utilisateurId: string) {
-    return this.echecs.oublier(utilisateurId);
+    // Comme pour le mot de passe : seul l'essai réussi est retiré.
+    return this.echecs.retirer(utilisateurId);
   }
 }
 

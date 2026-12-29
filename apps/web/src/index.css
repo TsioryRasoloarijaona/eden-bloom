@@ -5,6 +5,17 @@
   --color-marque-fonce: #123e31;
 }
 
+/* Une attente courte ne clignote pas : elle ne se montre qu'après 200 ms. */
+@utility attente {
+  animation: attente 0s 200ms backwards;
+}
+
+@keyframes attente {
+  from {
+    visibility: hidden;
+  }
+}
+
 @layer base {
   body {
     @apply bg-stone-50 text-stone-900;

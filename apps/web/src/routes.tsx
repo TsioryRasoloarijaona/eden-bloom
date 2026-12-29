@@ -6,7 +6,7 @@ import {
   chargerSociete,
   chargerUtilisateurs,
 } from './chargements.ts'
-import { Chargement, PageErreur } from './composants.tsx'
+import { Cadre, Chargement, PageErreur } from './composants.tsx'
 import Accueil from './pages/Accueil.tsx'
 import Activation from './pages/Activation.tsx'
 import Code from './pages/Code.tsx'
@@ -18,6 +18,7 @@ import Utilisateurs from './pages/Utilisateurs.tsx'
 export const creerRouteur = () =>
   createBrowserRouter([
     {
+      Component: Cadre,
       HydrateFallback: Chargement,
       ErrorBoundary: PageErreur,
       children: [

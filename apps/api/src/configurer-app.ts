@@ -8,14 +8,12 @@ import { lireConfig } from './config.js';
 
 /** Réglages communs à main.ts et aux tests. */
 export function configurerApp(app: INestApplication): void {
-  // La limite d'essais compte par adresse réseau : derrière Caddy, c'est la
-  // sienne qu'on verrait. On ne croit que les relais d'un réseau privé.
-  (app as NestExpressApplication).set('trust proxy', [
-    'loopback',
-    'uniquelocal',
-  ]);
+  const { webOrigin, proxyDeConfiance } = lireConfig(process.env);
+  // R9 compte par adresse réseau : X-Forwarded-For n'est cru que s'il vient du
+  // relais déclaré, sinon n'importe qui changerait d'adresse à chaque essai.
+  (app as NestExpressApplication).set('trust proxy', proxyDeConfiance ?? false);
   app.enableCors({
-    origin: lireConfig(process.env).webOrigin,
+    origin: webOrigin,
     credentials: true, // cookie de session
   });
   app.useGlobalPipes(new StandardSchemaValidationPipe());

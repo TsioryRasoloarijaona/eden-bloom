@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -57,6 +58,7 @@ export class UtilisateursService {
   ): Promise<Lien & { utilisateur: FicheUtilisateur }> {
     return refuserEmailPris(() =>
       this.prisma.$transaction(async (tx) => {
+        if (auteurId) await this.verrouiller(tx, auteurId);
         const { id } = await tx.utilisateur.create({
           data: {
             ...champs,
@@ -79,12 +81,7 @@ export class UtilisateursService {
   ): Promise<FicheUtilisateur> {
     return refuserEmailPris(() =>
       this.prisma.$transaction(async (tx) => {
-        // R13 : verrouille ce compte et tous les administrateurs, dans le même
-        // ordre partout. Deux modifications simultanées passent l'une après l'autre.
-        await tx.$queryRaw`
-          SELECT id FROM utilisateur
-          WHERE id = ${id}::uuid OR (administrateur AND actif)
-          ORDER BY id FOR NO KEY UPDATE`;
+        await this.verrouiller(tx, auteurId, id);
         const avant = await tx.utilisateur.findUnique({ where: { id } });
         if (!avant) throw new NotFoundException('Compte introuvable.');
         if (avant.version !== version) {
@@ -124,15 +121,20 @@ export class UtilisateursService {
     );
   }
 
-  async nouveauLien(id: string): Promise<Lien> {
+  async nouveauLien(id: string, auteurId: string): Promise<Lien> {
     return this.prisma.$transaction(async (tx) => {
-      await this.fiche(tx, id); // 404
+      await this.verrouiller(tx, auteurId, id);
+      const { actif } = await this.fiche(tx, id); // 404
+      if (!actif) {
+        throw new ConflictException('Ce compte est désactivé.');
+      }
       return this.creerLien(tx, id);
     });
   }
 
   async reinitialiserCode(id: string, auteurId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      await this.verrouiller(tx, auteurId, id);
       const { count } = await tx.utilisateur.updateMany({
         where: { id },
         data: { modifieParId: auteurId },
@@ -143,6 +145,26 @@ export class UtilisateursService {
       await tx.echec.deleteMany({ where: { cle: id } });
       await fermerSessions(tx, id);
     });
+  }
+
+  /**
+   * Avant toute écriture d'administrateur : verrouille l'auteur, le compte visé
+   * et tous les administrateurs, dans le même ordre partout. Les écritures
+   * simultanées passent l'une après l'autre (R13), et l'auteur est relu : il a
+   * pu perdre ses droits depuis le contrôle du garde (R4).
+   */
+  private async verrouiller(
+    tx: Prisma.TransactionClient,
+    auteurId: string,
+    id: string | null = null,
+  ) {
+    const comptes = await tx.$queryRaw<{ id: string; permis: boolean }[]>`
+      SELECT id::text, (administrateur AND actif) AS permis FROM utilisateur
+      WHERE id IN (${auteurId}::uuid, ${id}::uuid) OR (administrateur AND actif)
+      ORDER BY utilisateur.id FOR NO KEY UPDATE`;
+    if (!comptes.find((compte) => compte.id === auteurId)?.permis) {
+      throw new ForbiddenException('Réservé aux administrateurs.');
+    }
   }
 
   /** R13 : les administrateurs sont déjà verrouillés par l'appelant. */

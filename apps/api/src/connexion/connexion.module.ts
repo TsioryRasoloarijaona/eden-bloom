@@ -2,16 +2,19 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { lireConfig } from '../config.js';
 import { AccesGuard } from './acces.guard.js';
 import { ConnexionController } from './connexion.controller.js';
 import { ConnexionService } from './connexion.service.js';
 import {
+  ECHECS_ADRESSE_MAX,
   ECHECS_MAX,
   EchecsService,
   FENETRE_MS,
   MESSAGE_ATTENTE,
 } from './echecs.service.js';
+import { clesEssai } from './limite-connexion.guard.js';
 import { MoiController } from './moi.controller.js';
 import { SessionAuth } from './session-auth.provider.js';
 import { StockageAuthentification } from './stockage-authentification.js';
@@ -26,7 +29,7 @@ export class EchecsModule {}
     AuthenticationModule.forRootAsync({
       globalGuard: false, // AccesGuard le remplace et l'étend
       useFactory: () => {
-        const { webOrigin, cleChiffrement } = lireConfig(process.env);
+        const { webOrigin } = lireConfig(process.env);
         return {
           session: {
             idleTtl: '8h', // R11
@@ -35,7 +38,9 @@ export class EchecsModule {}
           },
           mfa: {
             issuer: 'ERP Eden Bloom',
-            encryption: { keys: [cleChiffrement] },
+            // Pas en clair : StockageAuthentification chiffre lui-même, pour
+            // pouvoir relire une clé en attente (moi/code/preparer).
+            encryption: false,
             maxAttempts: ECHECS_MAX, // R9
             lockoutWindow: FENETRE_MS,
             recoveryCodes: 10, // R8
@@ -46,7 +51,17 @@ export class EchecsModule {}
     ThrottlerModule.forRootAsync({
       inject: [EchecsService],
       useFactory: (storage: EchecsService) => ({
-        throttlers: [{ limit: ECHECS_MAX, ttl: FENETRE_MS }],
+        // Dans cet ordre : un essai déjà refusé pour l'e-mail n'use pas le
+        // plafond de l'adresse, que tout un bureau partage.
+        throttlers: [
+          { limit: ECHECS_MAX, ttl: FENETRE_MS },
+          {
+            name: 'adresse',
+            limit: ECHECS_ADRESSE_MAX,
+            ttl: FENETRE_MS,
+            getTracker: (requete) => clesEssai(requete as Request).adresse,
+          },
+        ],
         errorMessage: MESSAGE_ATTENTE,
         storage,
       }),

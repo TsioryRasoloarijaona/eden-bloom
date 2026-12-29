@@ -1,13 +1,13 @@
 import { useLoaderData, useNavigate } from 'react-router'
 import { appeler, client, type CodeSociete, INDISPONIBLE } from '../api.ts'
 import type { chargerSociete } from '../chargements.ts'
-import { Alerte, Bouton, PageSimple } from '../composants.tsx'
+import { Alerte, Bouton, BoutonDeconnexion, PageSimple } from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
 
 export default function Societe() {
   const { moi } = useLoaderData<typeof chargerSociete>()
   const naviguer = useNavigate()
-  const { enCours, erreur, envoyer } = useEnvoi()
+  const { enCours, quoi, erreur, envoyer } = useEnvoi()
 
   const choisir = (code: CodeSociete) =>
     envoyer(async () => {
@@ -15,7 +15,7 @@ export default function Societe() {
       if (statut === 200) return naviguer('/')
       if (statut === 401) return naviguer('/connexion')
       return statut === 403 ? 'Vous n’avez plus accès à cette société.' : INDISPONIBLE
-    })
+    }, code)
 
   return (
     <PageSimple titre="Pour quelle société travaillez-vous ?">
@@ -25,7 +25,8 @@ export default function Societe() {
           <li key={code}>
             <Bouton
               genre="secondaire"
-              enCours={enCours}
+              enCours={quoi === code}
+              occupe={enCours}
               aria-current={code === moi.societeActive || undefined}
               onClick={() => choisir(code)}
               className="w-full text-left aria-[current]:border-2 aria-[current]:border-marque"
@@ -35,6 +36,7 @@ export default function Societe() {
           </li>
         ))}
       </ul>
+      <BoutonDeconnexion />
     </PageSimple>
   )
 }

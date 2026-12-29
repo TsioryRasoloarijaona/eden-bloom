@@ -1,9 +1,9 @@
-import type { ComponentProps, ReactNode } from 'react'
-import { Link, useNavigate, useNavigation } from 'react-router'
+import { type ComponentProps, type ReactNode, useState } from 'react'
+import { Link, Outlet, useNavigate, useNavigation } from 'react-router'
 import { appeler, client, INDISPONIBLE, type Moi, SOCIETES } from './api.ts'
 import { useEnvoi } from './useEnvoi.ts'
 
-const FOCUS =
+export const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque'
 
 const GENRES = {
@@ -12,21 +12,33 @@ const GENRES = {
   danger: 'border border-red-700 bg-white text-red-800 hover:bg-red-50',
 }
 
-/** Reste activable au clavier pendant l'envoi : le focus ne se perd pas. */
+/**
+ * enCours : c'est lui qu'on attend. occupe : un autre bouton de la page travaille.
+ * Reste activable au clavier pendant l'envoi : le focus ne se perd pas.
+ */
 export function Bouton({
   genre = 'principal',
   enCours = false,
+  occupe = enCours,
   className = '',
   children,
   ...reste
-}: ComponentProps<'button'> & { genre?: keyof typeof GENRES; enCours?: boolean }) {
+}: ComponentProps<'button'> & { genre?: keyof typeof GENRES; enCours?: boolean; occupe?: boolean }) {
   return (
     <button
       type="button"
-      aria-disabled={enCours}
-      className={`min-h-11 touch-manipulation rounded-md px-5 py-2 font-medium aria-disabled:opacity-60 ${GENRES[genre]} ${FOCUS} ${className}`}
+      aria-disabled={occupe}
+      aria-busy={enCours}
+      className={`min-h-11 touch-manipulation rounded-md px-5 py-2 font-medium aria-busy:cursor-progress aria-disabled:opacity-60 ${GENRES[genre]} ${FOCUS} ${className}`}
       {...reste}
     >
+      {enCours && (
+        <span
+          data-attente
+          aria-hidden="true"
+          className="mr-2 inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px] motion-reduce:animate-none"
+        />
+      )}
       {children}
     </button>
   )
@@ -81,6 +93,67 @@ export function Alerte({ children }: { children?: ReactNode }) {
   )
 }
 
+export function BoutonCopier({ texte, libelle, copie }: { texte: string; libelle: string; copie: string }) {
+  const [resultat, setResultat] = useState('')
+
+  async function copier() {
+    try {
+      await navigator.clipboard.writeText(texte)
+      setResultat(copie)
+    } catch {
+      setResultat('Copie impossible : sélectionnez le texte à la main.')
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Bouton genre="secondaire" onClick={copier}>
+        {libelle}
+      </Bouton>
+      <p role="status">{resultat}</p>
+    </div>
+  )
+}
+
+export function BoutonDeconnexion() {
+  const naviguer = useNavigate()
+  const { enCours, erreur, envoyer } = useEnvoi()
+
+  const deconnecter = () =>
+    envoyer(async () => {
+      const { statut } = await appeler(client.POST('/deconnexion'))
+      if (statut !== 204 && statut !== 401) return INDISPONIBLE
+      await naviguer('/connexion')
+    })
+
+  return (
+    <div className="space-y-2">
+      <Bouton genre="secondaire" enCours={enCours} onClick={deconnecter}>
+        Se déconnecter
+      </Bouton>
+      <Alerte>{erreur}</Alerte>
+    </div>
+  )
+}
+
+/** Autour de toutes les pages : montre l'attente pendant qu'une autre se charge. */
+export function Cadre() {
+  const attente = useNavigation().state !== 'idle'
+  return (
+    <>
+      <Outlet />
+      {attente && (
+        <p
+          role="status"
+          className="attente fixed inset-x-0 top-0 z-10 bg-marque py-1 text-center font-medium text-white"
+        >
+          Chargement…
+        </p>
+      )}
+    </>
+  )
+}
+
 /** Pages hors session : une colonne étroite. */
 export function PageSimple({ titre, children }: { titre: string; children: ReactNode }) {
   return (
@@ -96,16 +169,7 @@ export function PageSimple({ titre, children }: { titre: string; children: React
 
 /** Pages de travail : personne connectée, société active, navigation. */
 export function PageConnectee({ moi, titre, children }: { moi: Moi; titre: string; children: ReactNode }) {
-  const naviguer = useNavigate()
   const occupee = useNavigation().state !== 'idle'
-  const { enCours, erreur, envoyer } = useEnvoi()
-
-  const deconnecter = () =>
-    envoyer(async () => {
-      const { statut } = await appeler(client.POST('/deconnexion'))
-      if (statut !== 204 && statut !== 401) return INDISPONIBLE
-      await naviguer('/connexion')
-    })
 
   return (
     <div className="min-h-dvh">
@@ -123,13 +187,10 @@ export function PageConnectee({ moi, titre, children }: { moi: Moi; titre: strin
               </p>
             )}
           </div>
-          <Bouton genre="secondaire" enCours={enCours} onClick={deconnecter}>
-            Se déconnecter
-          </Bouton>
+          <BoutonDeconnexion />
         </div>
       </header>
       <main aria-busy={occupee} className="mx-auto max-w-4xl space-y-6 px-5 py-8">
-        <Alerte>{erreur}</Alerte>
         <h1 className="text-2xl font-semibold text-balance break-words">{titre}</h1>
         {children}
       </main>

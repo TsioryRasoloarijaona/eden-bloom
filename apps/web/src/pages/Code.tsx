@@ -2,7 +2,16 @@ import { type FormEvent, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { appeler, client, INDISPONIBLE, TROP_D_ESSAIS } from '../api.ts'
 import type { chargerCode } from '../chargements.ts'
-import { Alerte, Bouton, Champ, Lien, PageSimple } from '../composants.tsx'
+import {
+  Alerte,
+  Bouton,
+  BoutonCopier,
+  BoutonDeconnexion,
+  Champ,
+  FOCUS,
+  Lien,
+  PageSimple,
+} from '../composants.tsx'
 import { useEnvoi } from '../useEnvoi.ts'
 
 type AConfigurer = NonNullable<Awaited<ReturnType<typeof chargerCode>>['aConfigurer']>
@@ -64,7 +73,7 @@ function Donner() {
   )
 }
 
-function Configurer({ secret, qr }: AConfigurer) {
+function Configurer({ secret, uri, qr }: AConfigurer) {
   const naviguer = useNavigate()
   const [codesSecours, setCodesSecours] = useState<string[]>()
   const { enCours, erreur, envoyer } = useEnvoi()
@@ -107,11 +116,19 @@ function Configurer({ secret, qr }: AConfigurer) {
         application d’authentification, par exemple Google Authenticator.
       </p>
       <img src={qr} alt="QR code à scanner" width={224} height={224} className="border border-stone-300" />
-      <div>
+      {/* Sur le téléphone même, on ne peut pas scanner son propre écran. */}
+      <a
+        href={uri}
+        className={`inline-flex min-h-11 items-center font-medium text-marque underline underline-offset-4 hover:text-marque-fonce pointer-fine:hidden ${FOCUS}`}
+      >
+        Ouvrir mon application de codes
+      </a>
+      <div className="space-y-3">
         <p className="text-sm text-stone-600">Sans appareil photo, saisissez cette clé&nbsp;:</p>
         <p className="font-mono break-all" translate="no">
           {secret.match(/.{1,4}/g)?.join(' ')}
         </p>
+        <BoutonCopier texte={secret} libelle="Copier la clé" copie="Clé copiée." />
       </div>
       <form onSubmit={confirmer} className="space-y-5">
         <Alerte>{erreur}</Alerte>
@@ -127,6 +144,7 @@ function Configurer({ secret, qr }: AConfigurer) {
           Activer le code
         </Bouton>
       </form>
+      <BoutonDeconnexion />
     </PageSimple>
   )
 }

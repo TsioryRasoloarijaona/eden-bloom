@@ -81,8 +81,12 @@ export class UtilisateursController {
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: lienReponse })
   @ApiNotFoundResponse()
-  nouveauLien(@Param('id', { schema: idSchema }) id: string) {
-    return this.utilisateurs.nouveauLien(id);
+  @ApiConflictResponse()
+  nouveauLien(
+    @Param('id', { schema: idSchema }) id: string,
+    @CurrentUser() auteur: UtilisateurConnecte,
+  ) {
+    return this.utilisateurs.nouveauLien(id, auteur.id);
   }
 
   @Post(':id/reinitialiser-code')

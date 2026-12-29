@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   codeSocieteSchema,
   emailSchema,
+  texteSchema,
 } from '../connexion/connexion.schemas.js';
 
 export const idSchema = z.uuid();
@@ -15,7 +16,7 @@ const societesSchema = z
 
 const champs = z.object({
   email: emailSchema,
-  nom: z.string().trim().min(1).max(120),
+  nom: texteSchema.trim().min(1).max(120),
   societes: societesSchema,
   administrateur: z.boolean(),
   sensible: z.boolean(),

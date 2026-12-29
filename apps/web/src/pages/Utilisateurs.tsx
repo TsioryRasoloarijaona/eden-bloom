@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { useLoaderData, useNavigate, useRevalidator } from 'react-router'
 import { appeler, client, INDISPONIBLE, type Lien as LienActivation, SOCIETES } from '../api.ts'
 import type { chargerUtilisateurs } from '../chargements.ts'
@@ -12,6 +12,7 @@ export default function Utilisateurs() {
   const { moi, comptes } = useLoaderData<typeof chargerUtilisateurs>()
   const { revalidate } = useRevalidator()
   const [creation, setCreation] = useState(false)
+  const nouveau = useRef<HTMLButtonElement>(null)
   const [cree, setCree] = useState<{ nom: string; lien: LienActivation }>()
 
   if (!comptes) {
@@ -24,18 +25,23 @@ export default function Utilisateurs() {
 
   return (
     <PageConnectee moi={moi} titre="Utilisateurs">
-      {cree && <LienATransmettre {...cree} />}
-      {creation ? (
+      {cree && <LienATransmettre key={cree.lien.lienActivation} {...cree} />}
+      {/* Toujours là : il garde le focus à l'ouverture et le reprend à l'annulation. */}
+      <Bouton ref={nouveau} aria-expanded={creation} onClick={() => setCreation(true)}>
+        Nouveau compte
+      </Bouton>
+      {creation && (
         <NouveauCompte
-          fermer={() => setCreation(false)}
+          fermer={() => {
+            nouveau.current?.focus()
+            setCreation(false)
+          }}
           reussir={(nom, lien) => {
             setCree({ nom, lien })
             setCreation(false)
             void revalidate()
           }}
         />
-      ) : (
-        <Bouton onClick={() => setCreation(true)}>Nouveau compte</Bouton>
       )}
       {comptes.length === 0 ? (
         <p>Aucun compte pour l’instant.</p>
