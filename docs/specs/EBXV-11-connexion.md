@@ -2,7 +2,7 @@
 
 _Validée le 28/12/2026._
 
-**But** : chaque personne a son compte, rattaché à Eden Bloom, à Veggie X ou aux deux, et se connecte de façon sûre.
+**But** : chacun a son compte, rattaché à une ou deux sociétés, et se connecte de façon sûre.
 
 **Cahier** : ORG-03, SEC-01, §14 (`company`, `user`, `membership`), ARC-02.
 
@@ -15,7 +15,7 @@ _Validée le 28/12/2026._
 | R4 | Seul un administrateur gère les comptes ; les autres reçoivent 403, même en appelant l'API directement. | §16, SEC-01 |
 | R5 | L'administrateur crée le compte sans mot de passe. L'ERP lui donne un lien d'activation à transmettre, valable 24 h et une seule fois. Le même lien sert en cas de mot de passe oublié. | proposé |
 | R6 | Mot de passe de 12 caractères au moins, stocké haché. | SEC-01 |
-| R7 | Un compte **sensible** doit donner en plus un code à 6 chiffres de son téléphone. Tant que ce n'est pas configuré, il n'accède à rien d'autre. Un administrateur est toujours sensible. | SEC-01 |
+| R7 | Un compte **sensible** doit donner en plus un code de son téléphone (6 chiffres). Tant que ce n'est pas configuré, il n'accède à rien d'autre. Un administrateur est toujours sensible. | SEC-01 |
 | R8 | Un code ne sert qu'une fois. Dix codes de secours, à usage unique, sont montrés une seule fois. | SEC-01 |
 | R9 | Mauvais e-mail, mauvais mot de passe ou compte désactivé : même message. Après 5 échecs en 15 minutes, attente obligatoire. | SEC-01 |
 | R10 | Désactiver un compte, changer son mot de passe ou réinitialiser son code ferme aussitôt toutes ses sessions. Un compte ne se supprime pas. | SEC-01, ORG-03 |
@@ -53,7 +53,6 @@ accueil provisoire ; liste et fiche des utilisateurs.
 ## Exclu
 - Rôles métier, sites, prix confidentiels : L1-03.
 - Historique non effaçable : L1-04. Menus et espagnol : L1-09.
-- Accès des chauffeurs et clients (liens de mission).
 
 ## Décisions
 Comptes sensibles : administrateurs, direction, finance ; cochés à la main jusqu'à L1-03. Lien transmis à la main jusqu'à L1-10.
