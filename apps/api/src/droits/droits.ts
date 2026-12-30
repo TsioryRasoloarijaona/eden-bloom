@@ -44,7 +44,7 @@ export const roleExiste = (societe: CodeSociete, role: Role): boolean =>
   ROLES[societe][role] !== undefined;
 
 /** R3 : la direction ne vaut que donnée dans toutes les sociétés. */
-const directionComplete = (roles: readonly RoleDansSociete[]): boolean =>
+export const directionComplete = (roles: readonly RoleDansSociete[]): boolean =>
   Object.values(CodeSociete).every((societe) =>
     roles.some((r) => r.societe === societe && r.role === 'direction'),
   );

@@ -12,7 +12,7 @@ import {
   type RoleDansSociete,
   rolesDe,
 } from '../droits/droits.js';
-import type { CodeSociete } from '../generated/prisma/enums.js';
+import type { CodeSociete, Langue } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type Etape, etapeDe } from './etape.js';
 import { donneesDe } from './stockage-authentification.js';
@@ -27,6 +27,8 @@ export interface UtilisateurConnecte {
   administrateur: boolean;
   sensible: boolean;
   etape: Etape;
+  /** Absente tant que la personne n'a rien choisi. */
+  langue: Langue | null;
   societes: Societe[];
   societeActive: Societe | null;
   /** Dans toutes ses sociétés. Pour un contrôle, utiliser droits. */
@@ -62,6 +64,7 @@ export class SessionAuth extends SessionCookieProvider<UtilisateurConnecte> {
         actif: true,
         administrateur: true,
         sensible: true,
+        langue: true,
         generation: true,
         codeTelephone: { select: { confirme: true } },
         appartenances: {
@@ -76,7 +79,7 @@ export class SessionAuth extends SessionCookieProvider<UtilisateurConnecte> {
     const { generation, societeId } = donneesDe(session);
     if (!compte?.actif || compte.generation !== generation) return null;
 
-    const { id, email, nom, administrateur } = compte;
+    const { id, email, nom, administrateur, langue } = compte;
     const codeConfigure = compte.codeTelephone?.confirme ?? false;
     const societes = compte.appartenances.map(({ societe }) => societe);
     const roles = rolesDe(compte.appartenances);
@@ -95,6 +98,7 @@ export class SessionAuth extends SessionCookieProvider<UtilisateurConnecte> {
       administrateur,
       sensible,
       etape,
+      langue,
       societes,
       societeActive,
       roles,

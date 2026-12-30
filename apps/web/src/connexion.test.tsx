@@ -65,7 +65,7 @@ describe('Écran Connexion', () => {
     await ouvrir('/connexion')
     await seConnecter()
     await attendrePage('/')
-    expect(await screen.findByText(/Amina Fictive/)).toBeTruthy()
+    expect((await screen.findAllByText(/Amina Fictive/)).length).toBeGreaterThan(0)
     expect((await screen.findAllByText(/Eden Bloom/)).length).toBeGreaterThan(0)
     expect(corpsDe('POST /connexion')).toEqual([
       { email: 'amina@erp-essai.test', motDePasse: MOT_DE_PASSE },
@@ -286,7 +286,7 @@ describe('Accueil', () => {
   it('une seule société : aucun « changer de société »', async () => {
     fauxServeur({ 'GET /moi': [200, moi()] })
     await ouvrir('/')
-    await screen.findByText(/Amina Fictive/)
+    await screen.findAllByText(/Amina Fictive/)
     expect(screen.queryByRole('link', { name: /changer/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /changer/i })).toBeNull()
   })

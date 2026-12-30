@@ -1,11 +1,14 @@
 import type { FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { appeler, client, INDISPONIBLE, TROP_D_ESSAIS } from '../api.ts'
-import { Alerte, Bouton, Champ, PageSimple } from '../composants.tsx'
+import { appeler, client } from '../api.ts'
+import { PageSimple } from '../cadre.tsx'
+import { Alerte, Bouton, Champ } from '../composants.tsx'
+import { useTextes } from '../langue.ts'
 import { useEnvoi } from '../useEnvoi.ts'
 
 export default function Connexion() {
   const naviguer = useNavigate()
+  const { connexion: t } = useTextes()
   const vientDActiver = useLocation().state === 'active'
   const { enCours, erreur, envoyer } = useEnvoi()
 
@@ -22,35 +25,33 @@ export default function Connexion() {
         }),
       )
       if (data) return naviguer(data.etape === 'connecte' ? '/' : '/code')
-      if (statut === 400 || statut === 401) return 'E-mail ou mot de passe incorrect.'
-      return statut === 429 ? TROP_D_ESSAIS : INDISPONIBLE
+      if (statut === 400 || statut === 401) return 'identifiants'
+      return statut === 429 ? 'tropDEssais' : 'indisponible'
     })
   }
 
   return (
-    <PageSimple titre="Connexion">
+    <PageSimple titre={t.titre}>
       {vientDActiver && (
         <p role="status" className="font-medium text-bon">
-          Mot de passe enregistré. Vous pouvez vous connecter.
+          {t.motDePasseEnregistre}
         </p>
       )}
       <form onSubmit={connecter} className="space-y-5">
         <Alerte>{erreur}</Alerte>
-        <Champ id="email" libelle="E-mail" type="email" autoComplete="username" spellCheck={false} required />
+        <Champ id="email" libelle={t.email} type="email" autoComplete="username" spellCheck={false} required />
         <Champ
           id="motDePasse"
-          libelle="Mot de passe"
+          libelle={t.motDePasse}
           type="password"
           autoComplete="current-password"
           required
         />
         <Bouton type="submit" enCours={enCours} className="w-full">
-          Se connecter
+          {t.seConnecter}
         </Bouton>
       </form>
-      <p className="text-sm text-second">
-        Accès oublié&nbsp;? Demandez un nouveau lien à votre administrateur.
-      </p>
+      <p className="text-sm text-second">{t.accesOublie}</p>
     </PageSimple>
   )
 }

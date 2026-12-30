@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { type CodeSociete, type Compte, NOMS_ROLES, type Role, ROLES, type RoleDansSociete, SOCIETES } from '../api.ts'
+import { type CodeSociete, type Compte, type Role, ROLES, type RoleDansSociete, SOCIETES } from '../api.ts'
 import { Case, Champ, Section } from '../composants.tsx'
+import { useTextes } from '../langue.ts'
 import { rendSensible } from './lireCompte.ts'
-
-export const AUCUNE_SOCIETE = 'Choisissez au moins une société.'
 
 const CODES = Object.keys(SOCIETES) as CodeSociete[]
 
 /** Champs communs à la création et à la fiche. */
 export default function ChampsCompte({ compte }: { compte?: Compte }) {
+  const { commun, compte: t, roles: nomsRoles } = useTextes()
   const [administrateur, setAdministrateur] = useState(compte?.administrateur ?? false)
   const [sensible, setSensible] = useState(compte?.sensible ?? false)
   const [societes, setSocietes] = useState<CodeSociete[]>(compte?.societes ?? [])
@@ -38,11 +38,11 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
 
   return (
     <>
-      <Section titre="Identité" aide="L’e-mail sert à se connecter.">
-        <Champ id="nom" libelle="Nom" defaultValue={compte?.nom} autoComplete="off" maxLength={120} required />
+      <Section titre={t.identite} aide={t.identiteAide}>
+        <Champ id="nom" libelle={t.nom} defaultValue={compte?.nom} autoComplete="off" maxLength={120} required />
         <Champ
           id="email"
-          libelle="E-mail"
+          libelle={t.email}
           type="email"
           defaultValue={compte?.email}
           autoComplete="off"
@@ -51,12 +51,9 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
           required
         />
       </Section>
-      <Section
-        titre="Sociétés et rôles"
-        aide="Une personne peut travailler pour les deux sociétés, avec plusieurs rôles dans chacune."
-      >
+      <Section titre={t.societesEtRoles} aide={t.societesEtRolesAide}>
         <fieldset>
-          <legend className="font-medium">Sociétés</legend>
+          <legend className="font-medium">{t.societes}</legend>
           {CODES.map((code) => (
             <div key={code}>
               <Case
@@ -68,12 +65,12 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
               />
               {societes.includes(code) && (
                 <fieldset className="mb-3 ml-2 border-l border-bord pl-5">
-                  <legend className="float-left w-full text-sm text-second">Rôles {SOCIETES[code]}</legend>
+                  <legend className="float-left w-full text-sm text-second">{t.rolesDe(SOCIETES[code])}</legend>
                   <div className="clear-both grid grid-cols-2">
                     {ROLES[code].map((role) => (
                       <Case
                         key={role}
-                        libelle={NOMS_ROLES[role]}
+                        libelle={nomsRoles[role]}
                         name={`roles-${code}`}
                         value={role}
                         checked={roles.some((r) => r.societe === code && r.role === role)}
@@ -86,7 +83,7 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
                   </div>
                   {code === 'EB' && direction && (
                     <p id="qualite-aide" className="text-sm text-second">
-                      « Qualité » ne se cumule pas avec « Direction ».
+                      {t.sansDirection}
                     </p>
                   )}
                 </fieldset>
@@ -95,9 +92,9 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
           ))}
         </fieldset>
         <fieldset>
-          <legend className="font-medium">Les deux sociétés</legend>
+          <legend className="font-medium">{t.lesDeux}</legend>
           <Case
-            libelle={NOMS_ROLES.direction}
+            libelle={nomsRoles.direction}
             name="direction"
             checked={direction}
             disabled={qualite && !direction}
@@ -105,20 +102,19 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
             aria-describedby="direction-aide"
           />
           <p id="direction-aide" className="text-sm text-second">
-            Lit tout dans les deux sociétés, sans rien modifier.
-            {qualite && ' Ne se cumule pas avec « Qualité ».'}
+            {t.directionAide} {qualite && t.sansQualite}
           </p>
         </fieldset>
         <fieldset>
-          <legend className="font-medium">Droits</legend>
+          <legend className="font-medium">{t.droits}</legend>
           <Case
-            libelle="Administrateur"
+            libelle={commun.administrateur}
             name="administrateur"
             checked={administrateur}
             onChange={(e) => setAdministrateur(e.target.checked)}
           />
           <Case
-            libelle="Compte sensible"
+            libelle={commun.compteSensible}
             name="sensible"
             checked={sensible || sensibleImpose}
             disabled={sensibleImpose}
@@ -126,8 +122,7 @@ export default function ChampsCompte({ compte }: { compte?: Compte }) {
             aria-describedby="sensible-aide"
           />
           <p id="sensible-aide" className="text-sm text-second">
-            Un compte sensible donne un code de son téléphone à chaque connexion. C’est toujours le cas
-            d’un administrateur, de la finance et de la direction.
+            {t.sensibleAide}
           </p>
         </fieldset>
       </Section>

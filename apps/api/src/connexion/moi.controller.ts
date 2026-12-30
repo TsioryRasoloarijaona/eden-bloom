@@ -8,13 +8,17 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { droitsDe } from '../droits/droits.js';
+import { menusDe } from '../droits/menus.js';
 import { Connecte, SansCodeConfigure } from './acces.guard.js';
 import {
+  type ChoixLangue,
+  choixLangueSchema,
   type ChoixSociete,
   choixSocieteSchema,
   type Code,
@@ -54,7 +58,20 @@ export class MoiController {
       ...versMoi(utilisateur),
       societeActive: code,
       droits: droitsDe(utilisateur.roles, code),
+      menus: menusDe(utilisateur.roles, code),
     };
+  }
+
+  @Put('langue')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse()
+  @ApiForbiddenResponse()
+  async choisirLangue(
+    @CurrentUser() { id }: UtilisateurConnecte,
+    @Body({ schema: choixLangueSchema }) { langue }: ChoixLangue,
+  ): Promise<void> {
+    await this.connexion.choisirLangue(id, langue);
   }
 
   @SansCodeConfigure(true)
@@ -85,7 +102,9 @@ export class MoiController {
 
 /** Champ par champ : rien d'autre ne sort. */
 function versMoi(utilisateur: UtilisateurConnecte): Moi {
-  const { id, email, nom, administrateur, sensible, etape } = utilisateur;
+  const { id, email, nom, administrateur, sensible, etape, langue, roles } =
+    utilisateur;
+  const societeActive = utilisateur.societeActive?.code ?? null;
   return {
     id,
     email,
@@ -93,8 +112,13 @@ function versMoi(utilisateur: UtilisateurConnecte): Moi {
     administrateur,
     sensible,
     etape,
+    langue,
     societes: utilisateur.societes.map((s) => ({ code: s.code, nom: s.nom })),
-    societeActive: utilisateur.societeActive?.code ?? null,
+    societeActive,
     droits: utilisateur.droits,
+    menus:
+      etape === 'connecte' && societeActive
+        ? menusDe(roles, societeActive)
+        : [],
   };
 }

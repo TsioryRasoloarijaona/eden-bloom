@@ -1,43 +1,52 @@
 import { Plus, Search } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { useLoaderData, useNavigate, useRevalidator } from 'react-router'
-import {
-  appeler,
-  client,
-  type Compte,
-  INDISPONIBLE,
-  type Lien as LienActivation,
-  NOMS_ROLES,
-  type Role,
-  SOCIETES,
-} from '../api.ts'
+import { useLoaderData, useLocation, useNavigate, useNavigationType, useRevalidator } from 'react-router'
+import { appeler, client, type Compte, type Lien as LienActivation, type Role, SOCIETES } from '../api.ts'
+import { PageConnectee, PageInterdite } from '../cadre.tsx'
 import type { chargerUtilisateurs } from '../chargements.ts'
-import { Bloc, Bouton, Etat, FOCUS, Lien, PageConnectee, PiedFormulaire } from '../composants.tsx'
+import { Bloc, Bouton, Etat, FOCUS, Lien, PiedFormulaire } from '../composants.tsx'
+import { useTextes } from '../langue.ts'
+import { simplifier } from '../simplifier.ts'
+import type { Textes } from '../textes/fr.ts'
 import { useEnvoi } from '../useEnvoi.ts'
-import ChampsCompte, { AUCUNE_SOCIETE } from './ChampsCompte.tsx'
+import ChampsCompte from './ChampsCompte.tsx'
 import LienATransmettre from './LienATransmettre.tsx'
 import { lireCompte } from './lireCompte.ts'
+
+const FILTRES = {
+  tous: (_compte: Compte) => true,
+  actifs: (compte: Compte) => compte.actif,
+  desactives: (compte: Compte) => !compte.actif,
+}
+
+type Criteres = { filtre: keyof typeof FILTRES; role: Role | ''; recherche: string }
+const SANS_CRITERE: Criteres = { filtre: 'tous', role: '', recherche: '' }
+
+/** Ceux de la dernière visite, repris seulement au retour d'une fiche. */
+let derniers = SANS_CRITERE
 
 export default function Utilisateurs() {
   const { moi, comptes } = useLoaderData<typeof chargerUtilisateurs>()
   const { revalidate } = useRevalidator()
+  const { menus, utilisateurs: t } = useTextes()
+  const retour = useLocation().state === 'retour'
+  const precedent = useNavigationType() === 'POP'
+  const [criteres, setCriteres] = useState(retour || precedent ? derniers : SANS_CRITERE)
   const [creation, setCreation] = useState(false)
   const nouveau = useRef<HTMLButtonElement>(null)
   const [cree, setCree] = useState<{ nom: string; lien: LienActivation }>()
 
-  if (!comptes) {
-    return (
-      <PageConnectee moi={moi} titre="Utilisateurs">
-        <p>Cette page est réservée aux administrateurs.</p>
-      </PageConnectee>
-    )
-  }
+  useEffect(() => {
+    derniers = criteres
+  }, [criteres])
+
+  if (!comptes) return <PageInterdite moi={moi} />
 
   return (
     <PageConnectee
       moi={moi}
-      titre="Utilisateurs"
-      sousTitre="Comptes des deux sociétés"
+      titre={menus.utilisateurs}
+      sousTitre={t.sousTitre}
       action={
         // Toujours là : il reprend le focus à l'annulation.
         <Bouton
@@ -47,7 +56,7 @@ export default function Utilisateurs() {
           className="max-sm:w-full"
         >
           <Plus aria-hidden size={18} />
-          Nouveau compte
+          {t.nouveau}
         </Bouton>
       }
     >
@@ -61,30 +70,28 @@ export default function Utilisateurs() {
           reussir={(nom, lien) => {
             setCree({ nom, lien })
             setCreation(false)
+            // Toute la liste : le compte créé y est toujours visible.
+            setCriteres(SANS_CRITERE)
             void revalidate()
           }}
         />
       )}
-      {/* La clé remet la liste entière : le compte créé y est toujours visible. */}
-      <Liste key={`liste ${cree?.lien.lienActivation}`} comptes={comptes} />
+      <Liste comptes={comptes} criteres={criteres} changer={setCriteres} />
     </PageConnectee>
   )
 }
 
-const FILTRES = {
-  Tous: (_compte: Compte) => true,
-  Actifs: (compte: Compte) => compte.actif,
-  Désactivés: (compte: Compte) => !compte.actif,
-}
-
-/** Sans majuscules ni accents : « lucia » trouve « Lucía ». */
-const simplifier = (texte: string) =>
-  texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-
-function Liste({ comptes }: { comptes: Compte[] }) {
-  const [filtre, setFiltre] = useState<keyof typeof FILTRES>('Tous')
-  const [role, setRole] = useState<Role | ''>('')
-  const [recherche, setRecherche] = useState('')
+function Liste({
+  comptes,
+  criteres,
+  changer,
+}: {
+  comptes: Compte[]
+  criteres: Criteres
+  changer: (criteres: Criteres) => void
+}) {
+  const { roles: nomsRoles, utilisateurs: t } = useTextes()
+  const { filtre, role, recherche } = criteres
   const champ = useRef<HTMLInputElement>(null)
 
   const visibles = comptes
@@ -93,37 +100,35 @@ function Liste({ comptes }: { comptes: Compte[] }) {
     .filter(({ nom, email }) => simplifier(`${nom} ${email}`).includes(simplifier(recherche.trim())))
 
   function effacer() {
-    setFiltre('Tous')
-    setRole('')
-    setRecherche('')
+    changer(SANS_CRITERE)
     champ.current?.focus()
   }
 
   return (
     <Bloc>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bord p-3">
-        <div role="group" aria-label="Filtrer" className="flex flex-wrap gap-0.5">
+        <div role="group" aria-label={t.filtrer} className="flex flex-wrap gap-0.5">
           {(Object.keys(FILTRES) as (keyof typeof FILTRES)[]).map((nom) => (
             <button
               key={nom}
               type="button"
               aria-pressed={nom === filtre}
-              onClick={() => setFiltre(nom)}
-              className={`min-h-11 rounded-md px-3 text-second tabular-nums hover:bg-survol aria-pressed:bg-action-pale aria-pressed:font-semibold aria-pressed:text-action-fort md:min-h-10 ${FOCUS}`}
+              onClick={() => changer({ ...criteres, filtre: nom })}
+              className={`min-h-11 rounded-md px-3 text-second tabular-nums hover:bg-survol aria-pressed:bg-action-pale aria-pressed:font-semibold aria-pressed:text-action-fort md:pointer-fine:min-h-10 ${FOCUS}`}
             >
-              {nom} {comptes.filter((compte) => FILTRES[nom](compte)).length}
+              {t[nom]} {comptes.filter((compte) => FILTRES[nom](compte)).length}
             </button>
           ))}
         </div>
         <select
           name="role"
-          aria-label="Filtrer par rôle"
+          aria-label={t.filtrerParRole}
           value={role}
-          onChange={(e) => setRole(e.target.value as Role | '')}
-          className={`min-h-11 rounded-md border border-contour bg-white px-3 text-base max-sm:w-full sm:ml-auto md:min-h-10 md:text-[15px] ${FOCUS}`}
+          onChange={(e) => changer({ ...criteres, role: e.target.value as Role | '' })}
+          className={`min-h-11 rounded-md border border-contour bg-white px-3 text-base max-sm:w-full sm:ml-auto md:pointer-fine:min-h-10 md:text-[15px] ${FOCUS}`}
         >
-          <option value="">Tous les rôles</option>
-          {Object.entries(NOMS_ROLES).map(([valeur, nom]) => (
+          <option value="">{t.tousLesRoles}</option>
+          {Object.entries(nomsRoles).map(([valeur, nom]) => (
             <option key={valeur} value={valeur}>
               {nom}
             </option>
@@ -137,29 +142,29 @@ function Liste({ comptes }: { comptes: Compte[] }) {
             name="recherche"
             autoComplete="off"
             spellCheck={false}
-            aria-label="Chercher une personne"
-            placeholder="Chercher une personne…"
+            aria-label={t.chercher}
+            placeholder={`${t.chercher}…`}
             value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            className={`min-h-11 w-full rounded-md border border-contour bg-white pr-3 pl-10 text-base placeholder:text-second md:min-h-10 md:text-[15px] ${FOCUS}`}
+            onChange={(e) => changer({ ...criteres, recherche: e.target.value })}
+            className={`min-h-11 w-full rounded-md border border-contour bg-white pr-3 pl-10 text-base placeholder:text-second md:pointer-fine:min-h-10 md:text-[15px] ${FOCUS}`}
           />
         </div>
       </div>
       <p role="status" className="sr-only">
-        {visibles.length} sur {comptes.length}
+        {t.nombre(visibles.length, comptes.length)}
       </p>
       {visibles.length === 0 ? (
         <div className="space-y-4 px-5 py-11 text-center">
-          <p>Aucun compte trouvé.</p>
+          <p>{t.aucun}</p>
           <Bouton genre="secondaire" onClick={effacer}>
-            Tout afficher
+            {t.toutAfficher}
           </Bouton>
         </div>
       ) : (
         <table className="w-full text-left max-md:block">
           <thead className="border-b border-bord bg-fond text-[13px] text-second max-md:sr-only">
             <tr>
-              {['Personne', 'Sociétés', 'Rôles', 'Droits', 'Accès'].map((titre) => (
+              {[t.personne, t.societes, t.roles, t.droits, t.acces].map((titre) => (
                 <th key={titre} scope="col" className="px-4 py-2 font-medium">
                   {titre}
                 </th>
@@ -178,20 +183,22 @@ function Liste({ comptes }: { comptes: Compte[] }) {
 }
 
 /** « EB : Achats, Qualité » : une ligne par société ; la direction vaut pour les deux. */
-function lignesDeRoles({ societes, roles }: Compte): string[] {
+function lignesDeRoles({ societes, roles }: Compte, textes: Textes): string[] {
   const parSociete = societes.flatMap((code) => {
     const noms = roles
       .filter((r) => r.societe === code && r.role !== 'direction')
-      .map((r) => NOMS_ROLES[r.role])
-    return noms.length > 0 ? [`${code} : ${noms.join(', ')}`] : []
+      .map((r) => textes.roles[r.role])
+    return noms.length > 0 ? [textes.utilisateurs.rolesDe(code, noms.join(', '))] : []
   })
-  return roles.some((r) => r.role === 'direction') ? [NOMS_ROLES.direction, ...parSociete] : parSociete
+  return roles.some((r) => r.role === 'direction') ? [textes.roles.direction, ...parSociete] : parSociete
 }
 
 /** Une ligne de tableau ; sur téléphone, une petite fiche avec ses libellés. */
 function Ligne({ compte }: { compte: Compte }) {
-  const droits = compte.administrateur ? 'Administrateur' : compte.sensible ? 'Compte sensible' : ''
-  const roles = lignesDeRoles(compte)
+  const textes = useTextes()
+  const { commun, utilisateurs: t } = textes
+  const droits = compte.administrateur ? commun.administrateur : compte.sensible ? commun.compteSensible : ''
+  const roles = lignesDeRoles(compte, textes)
   const cellule =
     'max-md:flex max-md:justify-between max-md:gap-4 max-md:before:text-second max-md:before:content-[attr(data-titre)] max-md:empty:hidden md:px-4 md:py-2.5'
 
@@ -203,10 +210,10 @@ function Ligne({ compte }: { compte: Compte }) {
         </Lien>
         <p className="text-sm break-all text-second">{compte.email}</p>
       </td>
-      <td data-titre="Sociétés" className={cellule} translate="no">
+      <td data-titre={t.societes} className={cellule} translate="no">
         {compte.societes.map((code) => SOCIETES[code]).join(', ')}
       </td>
-      <td data-titre="Rôles" className={cellule}>
+      <td data-titre={t.roles} className={cellule}>
         {roles.length > 0 && (
           <div className="max-md:text-right">
             {roles.map((ligne) => (
@@ -215,11 +222,11 @@ function Ligne({ compte }: { compte: Compte }) {
           </div>
         )}
       </td>
-      <td data-titre="Droits" className={cellule}>
+      <td data-titre={t.droits} className={cellule}>
         {droits}
       </td>
-      <td data-titre="Accès" className={cellule}>
-        <Etat ton={compte.actif ? 'bon' : 'neutre'}>{compte.actif ? 'Actif' : 'Désactivé'}</Etat>
+      <td data-titre={t.acces} className={cellule}>
+        <Etat ton={compte.actif ? 'bon' : 'neutre'}>{compte.actif ? commun.actif : commun.desactive}</Etat>
       </td>
     </tr>
   )
@@ -233,6 +240,7 @@ function NouveauCompte({
   reussir: (nom: string, lien: LienActivation) => void
 }) {
   const naviguer = useNavigate()
+  const { commun, utilisateurs: t } = useTextes()
   const { enCours, erreur, envoyer } = useEnvoi()
   const formulaire = useRef<HTMLFormElement>(null)
 
@@ -243,13 +251,13 @@ function NouveauCompte({
     const { roles, ...saisie } = lireCompte(evenement.currentTarget)
     const body = roles.length > 0 ? { ...saisie, roles } : saisie
     void envoyer(async () => {
-      if (body.societes.length === 0) return AUCUNE_SOCIETE
+      if (body.societes.length === 0) return 'aucuneSociete'
       const { statut, data } = await appeler(client.POST('/utilisateurs', { body }))
       if (data) return reussir(data.utilisateur.nom, data)
       if (statut === 401) return naviguer('/connexion')
-      if (statut === 409) return 'Cet e-mail a déjà un compte.'
-      if (statut === 400) return 'Saisie refusée. Vérifiez le nom, l’e-mail et les rôles.'
-      return statut === 403 ? 'Cette action est réservée aux administrateurs.' : INDISPONIBLE
+      if (statut === 409) return 'emailPris'
+      if (statut === 400) return 'saisieRefusee'
+      return statut === 403 ? 'reserveAdministrateurs' : 'indisponible'
     })
   }
 
@@ -257,15 +265,15 @@ function NouveauCompte({
     <form ref={formulaire} onSubmit={creer} aria-labelledby="nouveau-compte">
       <Bloc>
         <h2 id="nouveau-compte" className="border-b border-bord px-4 py-3 text-lg font-semibold md:px-6">
-          Nouveau compte
+          {t.nouveau}
         </h2>
         <ChampsCompte />
         <PiedFormulaire erreur={erreur}>
           <Bouton type="submit" enCours={enCours}>
-            Créer le compte
+            {t.creer}
           </Bouton>
           <Bouton genre="secondaire" onClick={fermer}>
-            Annuler
+            {commun.annuler}
           </Bouton>
         </PiedFormulaire>
       </Bloc>

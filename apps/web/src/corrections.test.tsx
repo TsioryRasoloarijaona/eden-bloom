@@ -159,7 +159,7 @@ describe('Attente visible', () => {
     const liberer = retenir('GET /utilisateurs')
     await ouvrir('/')
     await screen.findByText(/système opérationnel/i)
-    fireEvent.click(screen.getByRole('link', { name: /utilisateurs/i }))
+    fireEvent.click(screen.getAllByRole('link', { name: /utilisateurs/i })[0])
     expect(await screen.findByText(/chargement/i)).toBeTruthy()
     liberer()
     await screen.findByText(/Karim Fictif/)

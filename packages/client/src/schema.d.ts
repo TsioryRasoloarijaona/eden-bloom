@@ -113,6 +113,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/moi/langue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MoiController_choisirLangue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/moi/code/preparer": {
         parameters: {
             query?: never;
@@ -219,6 +235,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["UtilisateursController_reinitialiserCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recherche": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RechercheController_chercher"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -444,6 +476,8 @@ export interface operations {
                         sensible: boolean;
                         /** @enum {string} */
                         etape: "connecte" | "code" | "configurer-code";
+                        /** @enum {string|null} */
+                        langue: "es" | "fr" | null;
                         societes: {
                             /** @enum {string} */
                             code: "EB" | "VX";
@@ -452,6 +486,7 @@ export interface operations {
                         /** @enum {string|null} */
                         societeActive: "EB" | "VX" | null;
                         droits: ("liberer-lot" | "prix-client" | "prix-intersocietes" | "prix-producteur" | "vue-consolidee")[];
+                        menus: ("dossiers" | "clients" | "commandes" | "achats" | "stocks" | "qualite" | "export" | "import" | "transport" | "finance" | "pilotage")[];
                     };
                 };
             };
@@ -493,6 +528,8 @@ export interface operations {
                         sensible: boolean;
                         /** @enum {string} */
                         etape: "connecte" | "code" | "configurer-code";
+                        /** @enum {string|null} */
+                        langue: "es" | "fr" | null;
                         societes: {
                             /** @enum {string} */
                             code: "EB" | "VX";
@@ -501,8 +538,51 @@ export interface operations {
                         /** @enum {string|null} */
                         societeActive: "EB" | "VX" | null;
                         droits: ("liberer-lot" | "prix-client" | "prix-intersocietes" | "prix-producteur" | "vue-consolidee")[];
+                        menus: ("dossiers" | "clients" | "commandes" | "achats" | "stocks" | "qualite" | "export" | "import" | "transport" | "finance" | "pilotage")[];
                     };
                 };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MoiController_choisirLangue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    langue: "es" | "fr";
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: {
                 headers: {
@@ -994,6 +1074,52 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechercheController_chercher: {
+        parameters: {
+            query: {
+                texte: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        sorte: "utilisateur";
+                        /** Format: uuid */
+                        id: string;
+                        titre: string;
+                        detail: string;
+                    }[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

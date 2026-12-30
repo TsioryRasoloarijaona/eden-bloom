@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { client } from './api.ts'
 import { Bouton, Etat as Voyant } from './composants.tsx'
+import { useTextes } from './langue.ts'
 
 type Etat = 'chargement' | 'operationnel' | 'indisponible'
 
@@ -16,8 +17,9 @@ async function lireEtat(): Promise<Etat> {
   }
 }
 
-// État du système, sur l'accueil provisoire. Remplacé par L1-09.
+/** État du système, sur l'accueil de l'administrateur. */
 export default function App() {
+  const { accueil, commun } = useTextes()
   const [etat, setEtat] = useState<Etat>('chargement')
   const message = useRef<HTMLParagraphElement>(null)
 
@@ -35,13 +37,13 @@ export default function App() {
   return (
     <div className="space-y-3">
       <p ref={message} tabIndex={-1} role="status" className="w-fit outline-none">
-        {etat === 'chargement' && <Voyant ton="neutre">Chargement…</Voyant>}
-        {etat === 'operationnel' && <Voyant ton="bon">Système opérationnel</Voyant>}
-        {etat === 'indisponible' && <Voyant ton="bloque">Service indisponible</Voyant>}
+        {etat === 'chargement' && <Voyant ton="neutre">{commun.chargement}</Voyant>}
+        {etat === 'operationnel' && <Voyant ton="bon">{accueil.operationnel}</Voyant>}
+        {etat === 'indisponible' && <Voyant ton="bloque">{accueil.indisponible}</Voyant>}
       </p>
       {etat === 'indisponible' && (
         <Bouton genre="secondaire" onClick={reessayer}>
-          Réessayer
+          {commun.reessayer}
         </Bouton>
       )}
     </div>
